@@ -1,0 +1,163 @@
+const NS = 'http://www.w3.org/2000/svg';
+
+function svg(viewBox, className, markup) {
+  const image = document.createElementNS(NS, 'svg');
+  image.setAttribute('viewBox', viewBox);
+  image.setAttribute('class', className);
+  image.setAttribute('aria-hidden', 'true');
+  image.setAttribute('focusable', 'false');
+  // Only the fixed illustrations and icon paths in this module supply markup.
+  image.innerHTML = markup;
+  return image;
+}
+
+const icons = {
+  today: '<path d="M3 10.5 12 3l9 7.5M5.5 9v11.5h13V9M9.5 20.5v-5a2.5 2.5 0 0 1 5 0v5"/>',
+  sprout: '<path d="M12 20.5v-8M12 15C7 15 4.5 12.5 4 7c4.5 0 7.5 2 8 6m0-1c0-5.5 3-8 8-8-.1 5.5-3.5 8-8 8M7.5 21h9"/>',
+  track: '<path d="M8.5 4.5H6a2 2 0 0 0-2 2v13A2 2 0 0 0 6 21h12a2 2 0 0 0 2-1.5v-13a2 2 0 0 0-2-2h-2.5M9 3h6v4H9zM7.5 14h2.75l1.5-3.5 2.25 6 1.25-2.5h1.75"/>',
+  safe: '<path d="M12 2.75c3 2 5.4 2.9 8 3.25v6c0 4.2-3.5 7.4-8 9.25C7.5 19.4 4 16.2 4 12V6c2.6-.35 5-1.25 8-3.25Zm-3.4 9.25 2.2 2.2 4.6-4.6"/>',
+  plan: '<rect x="4" y="5" width="16" height="16" rx="2.5"/><path d="M8 3v4m8-4v4M4 10h16m-11 6 2 2 4-4"/>',
+  flower: '<path d="M12 5.4c2.7-4.4 7.9-1.5 6 2.9 4.9.4 5 6.3.3 7.2 2.1 4.7-3 7.3-6.3 3.3-3.3 4-8.4 1.4-6.3-3.3-4.7-.9-4.6-6.8.3-7.2-1.9-4.4 3.3-7.3 6-2.9Z"/><circle cx="12" cy="12" r="2.3"/>',
+  settings: '<path d="m10 3-.6 2.5-2 .9-2.2-.9-1.7 2.9 1.9 1.7v2.3L3.5 14l1.7 2.9 2.2-.8 2 1L10 20h3.5l.6-2.9 2-1 2.2.8L20 14l-1.9-1.6v-2.3L20 8.4l-1.7-2.9-2.2.9-2-.9-.6-2.5Z"/><circle cx="11.75" cy="11.6" r="3"/>',
+  tape: '<rect x="3.5" y="8" width="17" height="8" rx="1"/><path d="M7.5 8v3m4-3v4m4-4v3"/>',
+  weight: '<path d="M7 8h10l3 11H4L7 8Z"/><circle cx="12" cy="5.5" r="2.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  left: '<path d="m14 5-7 7 7 7"/>',
+  right: '<path d="m10 5 7 7-7 7"/>',
+};
+
+export function icon(name) {
+  return svg('0 0 24 24', 'icon', icons[name]);
+}
+
+export function sprout() {
+  return svg('0 0 108 114', 'sprout-art', `
+    <path d="M54 51c.2-9 0-16 5-23" fill="none" stroke="#5c704c" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M54 36C38 40 25 31 22 15c15-4 30 3 32 21Z" fill="#aab98c" stroke="#66754f" stroke-width="1.6"/>
+    <path d="M54 36c1-14 15-25 31-24-1 14-13 25-31 24Z" fill="#c1ce97" stroke="#66754f" stroke-width="1.6"/>
+    <path d="M55 45c22 0 41 16 41 35 0 18-17 28-41 28S12 98 12 81c0-18 19-36 43-36Z" fill="#fff0d7" stroke="#674768" stroke-width="2"/>
+    <path d="M18 87c6 11 22 15 37 15 17 0 31-5 38-16-2.8 14-17.9 21-38 21S22 101 18 87Z" fill="#e5b9c6" opacity=".62"/>
+    <path d="M28 65c4-5 10-8 16-9" fill="none" stroke="#fffaf4" stroke-width="2.7" stroke-linecap="round"/>
+    <ellipse cx="32" cy="82" rx="7.8" ry="4.6" fill="#e6a1ae"/>
+    <ellipse cx="77" cy="82" rx="7.8" ry="4.6" fill="#e6a1ae"/>
+    <path d="M32 74q4.5 4.2 10 0m24 0q4.5 4.2 10 0m-27 7q5.5 6 11 0" fill="none" stroke="#61445e" stroke-width="2.05" stroke-linecap="round"/>
+  `);
+}
+
+const stem = '<path d="M29 61c3-9 4-16 4-26h3c0 10-1 19-4 26Zm3-10c-9-1-14-6-15-13 8 1 13 6 15 13Zm2 3c2-8 8-12 15-13-3 7-8 12-15 13Z" fill="#909d74"/>';
+
+function petals(fill, center) {
+  return `<g fill="${fill}"><ellipse cx="34" cy="17" rx="6.5" ry="11"/>
+    <ellipse cx="34" cy="37" rx="6.5" ry="11"/>
+    <ellipse cx="25" cy="22" rx="11" ry="6.5" transform="rotate(30 25 22)"/>
+    <ellipse cx="43" cy="22" rx="11" ry="6.5" transform="rotate(-30 43 22)"/>
+    <ellipse cx="25" cy="32" rx="11" ry="6.5" transform="rotate(-30 25 32)"/>
+    <ellipse cx="43" cy="32" rx="11" ry="6.5" transform="rotate(30 43 32)"/></g>
+    <circle cx="34" cy="27" r="7" fill="${center}"/>`;
+}
+
+export function daisy() {
+  return svg('10 3 48 61', 'daisy-art', `${stem}${petals('#ffecca', '#d5a063')}`);
+}
+
+export function flowers() {
+  return svg('0 0 142 90', 'header-art', `
+    <g transform="translate(1 29) scale(.78) rotate(-15 34 55)">${stem}${petals('#f4d4dd', '#a66a94')}</g>
+    <g transform="translate(40 8)">${stem}${petals('#fff0d6', '#ce9b5d')}</g>
+    <g transform="translate(91 21) scale(.77) rotate(13 34 55)">${stem}${petals('#bd99d4', '#81509e')}</g>
+  `);
+}
+
+export function progressRing(progress) {
+  const ring = svg('0 0 110 110', 'ring-art', `
+    <circle class="ring-track" cx="55" cy="55" r="50"/>
+    <circle class="ring-progress" cx="55" cy="55" r="50" pathLength="100" transform="rotate(-90 55 55)"/>
+  `);
+  const arc = ring.querySelector('.ring-progress');
+  arc.setAttribute('stroke-dasharray', `${progress * 100} 100`);
+  if (!progress) arc.setAttribute('visibility', 'hidden');
+  return ring;
+}
+
+function dimensionBracket(x1, y1, x2, y2) {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+  return `<path class="dimension-bracket" d="M0 0h${length}M0 -3v6M${length} -3v6"
+    transform="translate(${x1} ${y1}) rotate(${angle})"
+    fill="none" stroke="#573073" stroke-width="1.65" stroke-linecap="round"/>`;
+}
+
+function coin(fill, detail, center) {
+  return `<circle cx="56" cy="57" r="39" fill="${fill}" stroke="#674768" stroke-width="2.5"/>
+    <circle cx="56" cy="57" r="32" fill="none" stroke="${detail}" stroke-width="2"/>${center}
+    ${dimensionBracket(17, 104, 95, 104)}`;
+}
+
+function battery(label, width, fill) {
+  const left = (112 - width) / 2;
+  return `<g stroke="#674768" stroke-width="2.4"><rect x="48" y="10" width="16" height="11" rx="3" fill="#f2e2f2"/>
+    <rect x="${left}" y="17" width="${width}" height="83" rx="7" fill="${fill}"/>
+    <path d="M${left + 1} 39h${width - 2}"/></g>
+    <path d="M51 28h10m-5-5v10" stroke="#674768" stroke-width="2" stroke-linecap="round"/>
+    <text x="56" y="73" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#553564">${label}</text>`;
+}
+
+const objects = {
+  nickel: `<path d="M14 52h84v12c0 12-20 21-42 21s-42-9-42-21Z" fill="#bfb4ca" stroke="#674768" stroke-width="2.5"/>
+    <ellipse cx="56" cy="51" rx="42" ry="19" fill="#e4dbea" stroke="#674768" stroke-width="2.5"/>
+    <ellipse cx="56" cy="51" rx="32" ry="12" fill="none" stroke="#a18aae" stroke-width="2"/>
+    ${dimensionBracket(105, 51, 105, 64)}`,
+  eraser: `<g transform="rotate(33 56 56)" stroke="#674768" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M43 24h26v58l-13 18-13-18Z" fill="#f4cf86"/><path d="M43 82h26l-13 18Z" fill="#f3e4cc"/>
+    <path d="M51 93h10l-5 7Z" fill="#674768"/><rect x="43" y="10" width="26" height="25" rx="6" fill="#e6a3b7"/>
+    <path d="M43 29h26v12H43Z" fill="#d7c9df"/>
+    ${dimensionBracket(43, 4, 69, 4)}</g>`,
+  brick: `<g stroke="#674768" stroke-width="2.4" stroke-linejoin="round">
+    <path d="m16 49 55-17 26 15v28L43 92 16 76Z" fill="#d9b9e5"/>
+    <path d="m16 49 27 16 54-18m-54 18v27" fill="none"/>
+    <g fill="#ebd6f1"><ellipse cx="45" cy="47" rx="12" ry="6"/><ellipse cx="66" cy="40" rx="12" ry="6"/>
+    <ellipse cx="59" cy="56" rx="11" ry="6"/><ellipse cx="80" cy="49" rx="11" ry="6"/></g></g>
+    ${dimensionBracket(11, 84, 38, 100)}`,
+  aaa: `${battery('AAA', 36, '#dfc7ee')}${dimensionBracket(38, 107, 74, 107)}`,
+  die: `<rect x="19" y="20" width="74" height="74" rx="14" fill="#d9c3ed" stroke="#674768" stroke-width="2.7"/>
+    <path d="M28 35a8 8 0 0 1 8-7h39" fill="none" stroke="#f2e6f8" stroke-width="2.5" stroke-linecap="round"/>
+    <g fill="#79578d"><circle cx="37" cy="40" r="5"/><circle cx="75" cy="40" r="5"/><circle cx="56" cy="57" r="5"/>
+    <circle cx="37" cy="74" r="5"/><circle cx="75" cy="74" r="5"/></g>
+    ${dimensionBracket(19, 102, 93, 102)}`,
+  penny: coin('#e8ba9d', '#b77a6a', '<text x="56" y="64" text-anchor="middle" font-size="21" font-family="Georgia, serif" fill="#7f4846">1¢</text>'),
+  quarter: coin('#e0d9e8', '#a791b3', '<text x="56" y="64" text-anchor="middle" font-size="21" font-family="Georgia, serif" fill="#644c76">25¢</text>'),
+  clip: `<g transform="rotate(29 56 56)" fill="none" stroke-linecap="round">
+    <path d="M61 37v37a9 9 0 0 1-18 0V32a15 15 0 0 1 30 0v43a21 21 0 0 1-42 0V38" stroke="#674768" stroke-width="8.5"/>
+    <path d="M61 37v37a9 9 0 0 1-18 0V32a15 15 0 0 1 30 0v43a21 21 0 0 1-42 0V38" stroke="#c7a5df" stroke-width="4.7"/></g>`,
+  golf: `<circle cx="56" cy="57" r="40" fill="#fff0de" stroke="#674768" stroke-width="2.5"/>
+    <path d="M84 74a32 32 0 0 1-47 11" fill="none" stroke="#dfcbdc" stroke-width="4" stroke-linecap="round"/>
+    <g fill="#d9c5da"><circle cx="56" cy="35" r="3"/><circle cx="71" cy="45" r="3"/><circle cx="41" cy="45" r="3"/>
+    <circle cx="56" cy="55" r="3"/><circle cx="76" cy="62" r="3"/><circle cx="36" cy="62" r="3"/>
+    <circle cx="48" cy="71" r="3"/><circle cx="64" cy="71" r="3"/></g>
+    ${dimensionBracket(16, 105, 96, 105)}`,
+  aa: battery('AA', 45, '#c3ceaa'),
+  balm: `<g transform="rotate(-18 56 56)" stroke="#674768" stroke-width="2.4">
+    <rect x="38" y="12" width="36" height="88" rx="9" fill="#edc4d0"/>
+    <path d="M38 36h36m-36 50h36" fill="none"/><path d="M42 46h28v30H42Z" fill="#fff2de" stroke="none"/>
+    <path d="M48 58h16m-12 7h8" stroke="#a66e8d" stroke-linecap="round"/></g>`,
+  card: `<g transform="rotate(-13 56 56)" stroke="#674768" stroke-width="2.5">
+    <rect x="11" y="27" width="90" height="58" rx="9" fill="#d9c3ed"/>
+    <path d="M12 39h88v12H12Z" fill="#926ca7" stroke="none"/>
+    <rect x="69" y="61" width="17" height="12" rx="3" fill="#f9e6b5" stroke="#a28779" stroke-width="1.5"/>
+    <path d="M24 68h24" stroke-linecap="round"/></g>`,
+  mouse: `<g transform="rotate(12 56 56)" stroke="#674768" stroke-width="2.4">
+    <path d="M56 12c18 0 29 10 29 29v29c0 20-11 30-29 30S27 90 27 70V41c0-19 11-29 29-29Z" fill="#dcc4ed"/>
+    <path d="M28 49c18 7 38 7 56 0M56 13v40" fill="none"/>
+    <rect x="52" y="26" width="8" height="16" rx="4" fill="#a982bc"/>
+    <path d="M66 90c6-2 10-7 12-12" stroke="#f6eafa" stroke-linecap="round"/></g>`,
+  can: `<g transform="rotate(-10 56 56)" stroke="#674768" stroke-width="2.4">
+    <path d="M31 29c0-8 6-13 13-13h24c7 0 13 5 13 13v60c0 7-6 10-14 10H45c-8 0-14-3-14-10Z" fill="#d6bcdf"/>
+    <path d="M32 43h48v37H32Z" fill="#ecc5d1" stroke="none"/>
+    <ellipse cx="56" cy="24" rx="24" ry="8" fill="#e9deeb"/><ellipse cx="57" cy="24" rx="7" ry="2.5" fill="#bcabc5" stroke-width="1.5"/>
+    <path d="M43 67c8-10 18-10 26-14" fill="none" stroke="#a273a6" stroke-linecap="round"/>
+    ${dimensionBracket(90, 16, 90, 99)}</g>`,
+};
+
+export function comparisonArt(name) {
+  return svg('0 0 112 112', 'comparison-object', objects[name]);
+}

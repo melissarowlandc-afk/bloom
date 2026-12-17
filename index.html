@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#532b70">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Bloom</title>
+  <link rel="icon" href="./icons/bloom.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/bloom-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <main id="screen" class="screen" tabindex="-1">
+      <header class="scene-head"><h1>Bloom</h1></header>
+      <noscript><p class="message">Bloom needs JavaScript to run.</p></noscript>
+    </main>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <div class="update" id="update" hidden>
+      <button type="button" id="refresh-app">Update ready, tap to refresh</button>
+    </div>
+    <nav class="tab-bar" id="tabs" aria-label="Main navigation" hidden>
+      <button type="button" data-screen="today">Today</button>
+      <button type="button" data-screen="sprout">Sprout</button>
+      <button type="button" data-screen="track">Track</button>
+      <button type="button" data-screen="safe">Safe?</button>
+      <button type="button" data-screen="plan">Plan</button>
+    </nav>
+  </div>
+  <dialog id="modal" aria-labelledby="dialog-title"></dialog>
+</body>
+</html>

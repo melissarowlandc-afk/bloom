@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Bloom",
+  "short_name": "Bloom",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#532b70",
+  "background_color": "#eee2f5",
+  "icons": [
+    { "src": "./icons/bloom-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/bloom-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/bloom-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/bloom-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/bloom.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
