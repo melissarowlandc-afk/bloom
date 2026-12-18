@@ -1,4 +1,5 @@
 import { clockMilliseconds, localClockMilliseconds, localDate } from './dates.js';
+import { updateRecord } from './records.js';
 
 function timeOfDay(time) {
   return time ? clockMilliseconds(time) : Infinity;
@@ -24,22 +25,7 @@ export function groupAppointments(records, now) {
 }
 
 export function updateAppointment(previous, id, fields, now) {
-  const existing = { ...previous };
-  delete existing.time;
-  const { date, time, ...data } = fields;
-  const timestamp = now.toISOString();
-  const updatedAt = previous && Date.parse(previous.updatedAt) >= now.getTime()
-    ? new Date(Date.parse(previous.updatedAt) + 1).toISOString()
-    : timestamp;
-  return {
-    ...existing,
-    id,
-    type: 'appointment',
-    date,
-    ...(time ? { time } : {}),
-    status: previous?.status ?? 'planned',
-    data: { ...previous?.data, ...data },
-    createdAt: previous?.createdAt ?? timestamp,
-    updatedAt,
-  };
+  const { date, time, status, source, ...data } = fields;
+  return updateRecord(previous, id, { type: 'appointment', date, time: time || undefined,
+    status: status ?? previous?.status ?? 'planned', ...(Object.hasOwn(fields, 'source') && { source }), data }, now);
 }

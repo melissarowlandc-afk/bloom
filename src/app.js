@@ -3,9 +3,13 @@ import { icon } from './art.js';
 import { backupDialog, restoreDialog } from './backup-dialogs.js';
 import { clockMilliseconds, greeting, localClockMilliseconds, localDate } from './dates.js';
 import { appointmentDialog, dueDateDialog, eraseDialog } from './entry-dialogs.js';
+import { historyScreen, noteDialog } from './history-screen.js';
+import { historyQueryAfterSave, isHistoryNote } from './history.js';
 import { enableOffline } from './offline.js';
 import { placeholder, plan, settings, storageProblem, today, welcome } from './screens.js';
 import { openBloomStore, requestPersistentStorage } from './store.js';
+import { trackActions } from './track-actions.js';
+import { track } from './track.js';
 import { dialogController, element, showFeedback } from './ui.js';
 
 const main = document.querySelector('#screen');
@@ -21,9 +25,11 @@ const now = () => Number.isFinite(fixedTime) ? new Date(fixedTime) : new Date();
 let store;
 let state;
 let screen = 'loading';
+let historyQuery = '';
 let lastClock;
 let nextTime = Infinity;
 let noticeTimer;
+let syncRevision = 0;
 
 function notify(message) {
   clearTimeout(noticeTimer);
@@ -35,26 +41,32 @@ function focusHeading() {
   (main.querySelector('h1') ?? main).focus({ preventScroll: true });
 }
 
-function navigate(destination) {
-  screen = destination;
-  render(true);
-  focusHeading();
+async function navigate(destination) {
+  await actions.track.waitForCheckin();
+  if (await sync(destination, true)) focusHeading();
 }
 
 async function sync(preferred = screen, reset = false) {
+  const revision = ++syncRevision;
   try {
-    state = await store.snapshot();
+    const latest = await store.snapshot();
+    if (revision !== syncRevision) return false;
+    state = latest;
     const ready = !['loading', 'welcome', 'error'].includes(preferred);
     screen = state.settings.dueDate ? (ready ? preferred : 'today') : 'welcome';
   } catch {
+    if (revision !== syncRevision) return false;
     screen = 'error';
   }
   render(reset);
+  return true;
 }
 
-async function finish(message, destination = screen) {
+async function finish(message, destination = screen, afterRender) {
   await sync(destination, destination !== screen);
-  if (dialog.open) modal.close();
+  const returnFocus = afterRender?.();
+  if (dialog.open) modal.close({ returnFocus });
+  else if (returnFocus) returnFocus.focus();
   else focusHeading();
   if (message) notify(message);
 }
@@ -65,10 +77,24 @@ async function setDueDate(dueDate) {
 }
 
 const actions = {
+  track: trackActions({ modal, now, state: () => state, store: () => store, finish, notify,
+    async refresh(selector, focus = true) {
+      if (!await sync() || !focus) return;
+      const control = selector && (main.querySelector(selector) ?? main.querySelector('[data-step="date"]'));
+      if (control) control.focus({ preventScroll: true });
+      else focusHeading();
+    },
+  }),
   persist: requestPersistentStorage,
   setDueDate,
   today: () => navigate('today'),
+  plan: () => navigate('plan'),
   settings: () => navigate('settings'),
+  history() {
+    historyQuery = '';
+    return navigate('history');
+  },
+  setHistoryQuery(query) { historyQuery = query; },
   editDueDate: value => dueDateDialog(modal, value, setDueDate),
   async setQuiet(quietHome) {
     await store.saveSettings({ quietHome }, now());
@@ -85,6 +111,40 @@ const actions = {
       await finish('Appointment deleted.');
     },
   }),
+  async note(previous) {
+    let record;
+    if (previous) {
+      try {
+        const latest = await store.snapshot();
+        if (screen !== 'history') return;
+        record = latest.records.find(entry => entry.id === previous.id && isHistoryNote(entry));
+      } catch {
+        notify('Bloom couldn’t read the latest entries. Please try again.');
+        return;
+      }
+      if (!record) {
+        if (await sync()) focusHeading();
+        notify('This note was removed in another window.');
+        return;
+      }
+    }
+    noteDialog(modal, record, localDate(now()), {
+      async save(existing, fields) {
+        const saved = await store.saveRecord(existing, fields, now());
+        historyQuery = historyQueryAfterSave(historyQuery, saved, Boolean(existing));
+        await finish('Note saved.', 'history', () => {
+          const row = Array.from(main.querySelectorAll('[data-note-id]')).find(details => details.dataset.noteId === saved.id);
+          if (!row) return;
+          row.open = true;
+          return row.querySelector('summary');
+        });
+      },
+      async remove(existing) {
+        await store.deleteRecord(existing, now());
+        await finish('Note deleted.');
+      },
+    });
+  },
   backup: () => backupDialog(modal, {
     snapshot: () => store.snapshot(true),
     now,
@@ -113,7 +173,7 @@ const actions = {
   }),
 };
 
-const names = { sprout: 'Sprout', track: 'Track', safe: 'Safe?' };
+const names = { sprout: 'Sprout', safe: 'Safe?' };
 for (const tab of tabs.querySelectorAll('button')) {
   const name = tab.dataset.screen;
   const symbol = element('span', 'tab-icon');
@@ -124,7 +184,7 @@ for (const tab of tabs.querySelectorAll('button')) {
 }
 
 function clockKey(time) {
-  return `${localDate(time)}/${greeting(time)}/${time.getTimezoneOffset()}`;
+  return `${localDate(time)}/${screen === 'track' ? '' : greeting(time)}/${time.getTimezoneOffset()}`;
 }
 
 function render(resetScroll = false) {
@@ -138,9 +198,14 @@ function render(resetScroll = false) {
     const appointments = groupAppointments(state.records, time);
     const next = appointments.upcoming.find(record => record.date === date && record.time);
     if (next) nextTime = clockMilliseconds(next.time);
-    content = screen === 'today' ? today(state, time, appointments.upcoming, actions) : plan(appointments, actions.appointment);
+    content = screen === 'today' ? today(state, time, appointments.upcoming, actions)
+      : plan(appointments, actions.appointment, actions.history);
+  } else if (screen === 'history') {
+    content = historyScreen(state.records, historyQuery, actions);
   } else if (screen === 'settings') {
     content = settings(state, time, actions);
+  } else if (screen === 'track') {
+    content = track(state, time, actions.track.view, actions.track);
   } else if (screen === 'welcome') {
     content = [welcome(actions)];
   } else if (screen === 'error') {
@@ -153,14 +218,16 @@ function render(resetScroll = false) {
   main.replaceChildren(...content);
   if (resetScroll) main.scrollTop = 0;
   tabs.hidden = ['welcome', 'error'].includes(screen);
+  const activeTab = screen === 'history' ? 'plan' : screen;
   for (const tab of tabs.querySelectorAll('button')) {
-    if (tab.dataset.screen === screen) tab.setAttribute('aria-current', 'page');
+    if (tab.dataset.screen === activeTab) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   }
 }
 
 function checkClock() {
-  if (document.hidden || !['today', 'plan', 'settings'].includes(screen) || main.querySelector('[aria-busy="true"]')) return;
+  if (document.hidden || dialog.open || !['today', 'plan', 'settings', 'track'].includes(screen)
+    || main.querySelector('[aria-busy="true"], [data-dirty="true"]')) return;
   const time = now();
   if (lastClock !== clockKey(time) || localClockMilliseconds(time) > nextTime) render();
 }

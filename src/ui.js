@@ -56,7 +56,7 @@ export function showFeedback(node, text) {
 export async function runAction(container, error, action, failure) {
   if (container.getAttribute('aria-busy') === 'true') return;
   const active = document.activeElement;
-  const controls = container.querySelectorAll('button:enabled, input:enabled, textarea:enabled');
+  const controls = container.querySelectorAll('button:enabled, input:enabled, textarea:enabled, select:enabled');
   container.setAttribute('aria-busy', 'true');
   controls.forEach(control => { control.disabled = true; });
   showFeedback(error, '');
@@ -103,7 +103,10 @@ export function dialogController(dialog, fallbackFocus) {
       dialog.scrollTop = 0;
       heading.focus({ preventScroll: true });
     },
-    close() { dialog.close(); },
+    close({ returnFocus } = {}) {
+      if (returnFocus) opener = returnFocus;
+      dialog.close();
+    },
     isShowing(content) { return dialog.open && dialog.contains(content); },
   };
 }

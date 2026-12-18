@@ -27,6 +27,16 @@ export function daysBetween(from, to) {
   return (utcMidnight(to) - utcMidnight(from)) / DAY_MS;
 }
 
+export function shiftDate(date, days) {
+  const shifted = new Date(utcMidnight(date) + days * DAY_MS);
+  const year = shifted.getUTCFullYear();
+  return year >= 1 && year <= 9999 ? shifted.toISOString().slice(0, 10) : null;
+}
+
+export function localTime(date) {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
 export function gestationalDays(dueDate, today) {
   return TERM_DAYS - daysBetween(today, dueDate);
 }
@@ -55,10 +65,12 @@ export function countdown(daysUntilDue) {
 const longDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 const fullDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: 'UTC' });
 const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
 
 export const formatDate = value => longDate.format(utcMidnight(value));
 export const formatFullDate = value => fullDate.format(utcMidnight(value));
 export const formatShortDate = value => shortDate.format(utcMidnight(value));
+export const formatWeekday = value => weekday.format(utcMidnight(value));
 
 export function clockMilliseconds(value) {
   if (typeof value !== 'string') return NaN;

@@ -1,4 +1,5 @@
 import { AppointmentChangedError } from './store.js';
+import { entryMetadata } from './track-ui.js';
 import { button, confirmAction, dateInput, element, feedback, input, labelField, runAction, submitButton } from './ui.js';
 
 function questionsField(initial) {
@@ -65,12 +66,14 @@ export function appointmentDialog(modal, record, today, actions) {
   notes.rows = 3;
   notes.value = data?.notes ?? '';
   const questions = questionsField(data?.questions ?? []);
+  const metadata = entryMetadata(record, 'planned');
   const dates = element('div', 'appointment-dates');
   dates.append(labelField('Date', date), labelField('Time', time));
   const controls = element('div', 'button-row');
   const error = feedback();
   controls.append(button('Cancel', 'secondary', modal.close), submitButton('Save appointment'));
-  form.append(labelField('Title', title), dates, labelField('Place', place), labelField('Notes', notes), questions.field, error, controls);
+  form.append(labelField('Title', title), dates, labelField('Place', place), labelField('Notes', notes), questions.field,
+    metadata.field, error, controls);
 
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -80,7 +83,7 @@ export function appointmentDialog(modal, record, today, actions) {
       return;
     }
     const fields = { title: title.value.trim(), date: date.value, time: time.value, place: place.value.trim(),
-      notes: notes.value, questions: questions.values() };
+      notes: notes.value, questions: questions.values(), ...metadata.read() };
     runAction(form, error, () => actions.save(record, fields), appointmentError('Bloom couldn’t save the appointment. Please try again.'));
   });
 

@@ -4,9 +4,11 @@ import { pickComparison } from './compare.js';
 import { countdown, daysBetween, formatDate, formatFullDate, formatGestation, formatTime, gestationalDays,
   greeting, localDate, trimester } from './dates.js';
 import { estimateCaption, estimateSize, formatLength, formatWeight } from './size.js';
+import { todayMedicines } from './medicine-screen.js';
+import { statusLine } from './track-ui.js';
 import { button, dateInput, element, feedback, input, labelField, runAction, submitButton } from './ui.js';
 
-export const APP_VERSION = '0.1.2';
+export const APP_VERSION = '0.2.1';
 
 function title(text) {
   const heading = element('h1', '', text);
@@ -14,10 +16,10 @@ function title(text) {
   return heading;
 }
 
-function scene(name, back) {
+export function scene(name, back, backLabel = 'Today') {
   const header = element('header', 'scene-head');
   const heading = element('div', 'scene-title');
-  if (back) heading.append(button('Today', 'back', back, icon('left')));
+  if (back) heading.append(button(backLabel, 'back', back, icon('left')));
   heading.append(title(name));
   header.append(heading, flowers());
   return header;
@@ -107,7 +109,7 @@ function sizeHero(settings, records, date) {
   return hero;
 }
 
-function appointmentButton(record, edit) {
+function appointmentButton(record, edit, upcoming) {
   const entry = button('', 'appointment-button', () => edit(record));
   const badge = element('span', 'appointment-icon');
   badge.append(icon('plan'));
@@ -124,6 +126,7 @@ function appointmentButton(record, edit) {
   }
   details.append(element('strong', 'appointment-name', record.data.title), schedule);
   if (record.data.place) details.append(element('span', 'appointment-place', record.data.place));
+  details.append(statusLine(record, { hidePlanned: upcoming }));
   entry.append(badge, details, icon('right'));
   return entry;
 }
@@ -132,7 +135,7 @@ function nextAppointment(record, edit) {
   const section = element('section', 'card next-card');
   section.append(element('h2', '', 'Next appointment'));
   if (record) {
-    section.append(appointmentButton(record, edit));
+    section.append(appointmentButton(record, edit, true));
   } else {
     const empty = element('div', 'next-empty');
     const message = element('div');
@@ -146,11 +149,14 @@ function nextAppointment(record, edit) {
 export function today(state, now, upcoming, actions) {
   const content = element('div', 'today-stack');
   if (!state.settings.quietHome) content.append(sizeHero(state.settings, state.records, localDate(now)));
+  const [medicines, lastDays] = todayMedicines(state.records, localDate(now), actions.track);
+  if (medicines) content.append(medicines);
   content.append(nextAppointment(upcoming[0], actions.appointment));
+  if (lastDays) content.append(lastDays);
   return [todayHeader(now, state.settings, actions.settings), content];
 }
 
-function appointmentList(name, records, edit, empty) {
+function appointmentList(name, records, edit, empty, upcoming = false) {
   const section = element('section', 'appointment-group');
   section.append(element('h3', '', name));
   if (!records.length) {
@@ -160,20 +166,22 @@ function appointmentList(name, records, edit, empty) {
   const list = element('ul', 'card appointment-list');
   for (const record of records) {
     const item = element('li');
-    item.append(appointmentButton(record, edit));
+    item.append(appointmentButton(record, edit, upcoming));
     list.append(item);
   }
   section.append(list);
   return section;
 }
 
-export function plan({ upcoming, past }, edit) {
+export function plan({ upcoming, past }, edit, openHistory) {
   const stack = element('div', 'screen-stack');
   const top = element('div', 'section-top');
   top.append(element('h2', '', 'Appointments'), button('Add appointment', 'primary', () => edit(), icon('plus')));
+  const history = button('My history', 'card history-link', openHistory);
+  history.append(icon('right'));
   stack.append(top,
-    appointmentList('Upcoming', upcoming, edit, 'No upcoming appointments.'),
-    appointmentList('Past', past, edit, 'No past appointments.'));
+    appointmentList('Upcoming', upcoming, edit, 'No upcoming appointments.', true),
+    history, appointmentList('Past', past, edit, 'No past appointments.'));
   return [scene('Plan'), stack];
 }
 

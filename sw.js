@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bloom-0.1.2';
+const CACHE_NAME = 'bloom-0.2.1';
 const PRECACHE = [
   './index.html',
   './styles.css',
@@ -14,13 +14,32 @@ const PRECACHE = [
   './src/art.js',
   './src/backup-dialogs.js',
   './src/backup.js',
+  './src/charts.js',
+  './src/checkins.js',
   './src/compare.js',
   './src/dates.js',
+  './src/dose-dialogs.js',
   './src/entry-dialogs.js',
+  './src/history-screen.js',
+  './src/history.js',
+  './src/medicine-dialogs.js',
+  './src/medicine-screen.js',
+  './src/medicines.js',
   './src/offline.js',
+  './src/photos.js',
+  './src/records.js',
+  './src/result-dialogs.js',
+  './src/result-screen.js',
+  './src/results.js',
   './src/screens.js',
   './src/size.js',
+  './src/status.js',
   './src/store.js',
+  './src/symptom-dialogs.js',
+  './src/symptom-screen.js',
+  './src/track-actions.js',
+  './src/track-ui.js',
+  './src/track.js',
   './src/ui.js',
 ];
 

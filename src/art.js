@@ -24,6 +24,8 @@ const icons = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   left: '<path d="m14 5-7 7 7 7"/>',
   right: '<path d="m10 5 7 7-7 7"/>',
+  check: '<path d="m5 12 4.5 4.5L19 7"/>',
+  minus: '<path d="M6 12h12"/>',
 };
 
 export function icon(name) {
@@ -65,6 +67,37 @@ export function flowers() {
     <g transform="translate(1 29) scale(.78) rotate(-15 34 55)">${stem}${petals('#f4d4dd', '#a66a94')}</g>
     <g transform="translate(40 8)">${stem}${petals('#fff0d6', '#ce9b5d')}</g>
     <g transform="translate(91 21) scale(.77) rotate(13 34 55)">${stem}${petals('#bd99d4', '#81509e')}</g>
+  `);
+}
+
+const faces = [
+  ['#d9bce8', 'M24 23l5 2m10 0 5-2M29 35q5-7 10 0', 'M23 30q-4 5 0 6 4-1 0-6', '#9275b4'],
+  ['#e8bfd2', 'M25 24v2m18-2v2M29 35q5-5 10 0'],
+  ['#cbd6ae', 'M25 24v2m18-2v2M30 33h8'],
+  ['#efc5d1', 'M25 24v2m18-2v2M29 30q5 7 10 0', 'M22 31h2m20 0h2', '#cb7e9f'],
+  ['#f2d990', 'M23 26q2-5 5 0m12 0q3-5 5 0M28 31h12q-1 7-6 7t-6-7Z', 'M21 31h2m22 0h2', '#cb7e9f'],
+];
+
+export function moodFlower(index) {
+  const [fill, face, detail = '', color = 'none'] = faces[index];
+  return svg('8 0 52 55', 'mood-art', `
+    <path d="M34 9c8-8 18-1 16 8 12 1 12 15 2 19 2 11-11 16-18 8-7 8-20 3-18-8-10-4-10-18 2-19C16 8 26 1 34 9Z"
+      fill="${fill}" stroke="#866698" stroke-width="1.5"/>
+    <circle cx="34" cy="27.5" r="15" fill="#fff3d8"/>
+    <path d="${face}" fill="none" stroke="#594060" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${detail}" fill="${color}" stroke="${color}" stroke-width="1.8" stroke-linecap="round"/>
+  `);
+}
+
+export function illustratedScan() {
+  return svg('0 0 304 86', 'scan-art', `
+    <path d="M15 26V15h11m252 0h11v11m0 34v11h-11M26 71H15V60" fill="none" stroke="#cbb1df" stroke-width="1.4"/>
+    <path d="M152 8 96 64q56 33 112 0Z" fill="#5f4074" stroke="#ae8bc5" stroke-width="1.3"/>
+    <path d="M109 52q43 25 86 0m-74-13q31 20 62 0" fill="none" stroke="#b499c7" stroke-dasharray="3 3"/>
+    <path d="M152 66c0-7 1-16 6-24m-5 12c-12 0-19-7-19-15 10-1 19 6 19 15Zm1-3c0-12 7-17 17-17-2 11-8 16-17 17Z"
+      fill="#c7d2aa" stroke="#f4edcc" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M55 34v10m-5-5h10m188 3v10m-5-5h10" stroke="#cbb1df" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="61" cy="58" r="1.5" fill="#cbb1df"/><circle cx="244" cy="26" r="1.5" fill="#cbb1df"/>
   `);
 }
 
@@ -149,7 +182,7 @@ const objects = {
     <path d="M56 12c18 0 29 10 29 29v29c0 20-11 30-29 30S27 90 27 70V41c0-19 11-29 29-29Z" fill="#dcc4ed"/>
     <path d="M28 49c18 7 38 7 56 0M56 13v40" fill="none"/>
     <rect x="52" y="26" width="8" height="16" rx="4" fill="#a982bc"/>
-    <path d="M66 90c6-2 10-7 12-12" stroke="#f6eafa" stroke-linecap="round"/></g>`,
+    <path d="M66 90c6-2 10-7 12-12" fill="none" stroke="#f6eafa" stroke-linecap="round"/></g>`,
   can: `<g transform="rotate(-10 56 56)" stroke="#674768" stroke-width="2.4">
     <path d="M31 29c0-8 6-13 13-13h24c7 0 13 5 13 13v60c0 7-6 10-14 10H45c-8 0-14-3-14-10Z" fill="#d6bcdf"/>
     <path d="M32 43h48v37H32Z" fill="#ecc5d1" stroke="none"/>

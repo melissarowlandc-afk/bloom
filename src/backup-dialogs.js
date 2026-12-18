@@ -65,7 +65,9 @@ export function restoreDialog(modal, actions) {
   const choices = element('div', 'restore-choices');
   choices.hidden = true;
   panel.append(labelField('Backup file', fileInput), status, error, choices, button('Cancel', 'secondary', modal.close));
-  const failure = 'Bloom couldn’t restore the backup. Please try again.';
+  const failure = cause => cause?.name === 'QuotaExceededError'
+    ? 'Storage is full. Bloom couldn’t restore this backup. The entries already on this device are still there.'
+    : 'Bloom couldn’t restore the backup. Please try again.';
   let selection = 0;
 
   fileInput.addEventListener('change', async () => {

@@ -1,4 +1,5 @@
 import { formatShortDate, gestationalDays, isCalendarDate } from './dates.js';
+import { uncertainStatus } from './status.js';
 
 const MIN_CRL_MM = 2;
 const MAX_CRL_MM = 120;
@@ -34,7 +35,7 @@ export function weightForDays(days) {
 
 export function estimateSize(dueDate, today, records = []) {
   const scans = records.filter(record => record.type === 'scan' && isCalendarDate(record.date)
-    && record.date <= today && weeksFromCrl(record.data?.crlMm) !== null);
+    && record.date <= today && !uncertainStatus(record.status) && weeksFromCrl(record.data?.crlMm) !== null);
   scans.sort((a, b) => b.date.localeCompare(a.date) || (b.time ?? '').localeCompare(a.time ?? '')
     || Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const scan = scans[0];

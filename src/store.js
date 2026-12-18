@@ -1,12 +1,16 @@
 import { updateAppointment } from './appointments.js';
-import { mergeAdditions, mergeSettings } from './backup.js';
+import { mergeAdditions, mergeRecords, mergeSettings } from './backup.js';
+import { clockMilliseconds, localDate } from './dates.js';
+import { medicineHistory, planOn, scheduledTimes } from './medicines.js';
+import { entryPhotoIds, EntryValidationError, recordKey, recordPhotoIds, updateRecord, validateRecord, validateRecordPhotos } from './records.js';
 
 const DATABASE = 'bloom';
 const STORES = ['settings', 'records', 'files'];
 const VALUES = 'values';
 const BACKUP = 'backup';
 
-export class AppointmentChangedError extends Error {}
+export class EntryChangedError extends Error {}
+export class AppointmentChangedError extends EntryChangedError {}
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -72,9 +76,39 @@ function markChanged(settings, read, now) {
 }
 
 function requireCurrent(record, previous) {
-  if (record?.type !== 'appointment' || record.updatedAt !== previous.updatedAt) {
+  if (record?.type === previous.type && record.updatedAt === previous.updatedAt
+    && JSON.stringify(record) === JSON.stringify(previous)) return;
+  if (previous.type === 'appointment') {
     throw new AppointmentChangedError('This appointment changed in another window. Close this form and open the latest entry.');
   }
+  throw new EntryChangedError('This entry changed in another window. Reopen it to see the latest version.');
+}
+
+export function validateNewDose(record, medicine, today) {
+  const plan = planOn(medicine, record.date);
+  const { kind, result, takenDate, name, dose, route } = record.data;
+  if (record.date > today || (result === 'taken' && takenDate > today)) {
+    throw new EntryValidationError('Choose today or an earlier day.');
+  }
+  const fitsPlan = plan?.state === 'active' && record.date >= plan.startDate && (!plan.lastDay || record.date <= plan.lastDay);
+  const fitsSlot = kind === 'asNeeded' ? plan?.schedule.kind === 'asNeeded'
+    : scheduledTimes(plan, record.date).some(time => clockMilliseconds(time) === clockMilliseconds(record.time))
+      && name === plan.name && dose === plan.dose && route === plan.route;
+  if (!fitsPlan || !fitsSlot) throw new EntryChangedError('This dose is no longer on the displayed plan. Reopen Medicines to refresh it.');
+}
+
+export function requireVacantSlot(existing, record) {
+  const key = recordKey(record);
+  if (key && existing.some(entry => entry.id !== record.id && recordKey(entry) === key)) {
+    const label = record.type === 'dose' ? 'dose' : 'check-in';
+    throw new EntryChangedError(`This ${label} is already recorded. Refresh to see the latest entry.`);
+  }
+}
+
+function removeUnusedPhotos(files, candidates, remaining) {
+  if (!candidates.length) return;
+  const referenced = new Set(remaining.flatMap(recordPhotoIds));
+  for (const id of candidates) if (!referenced.has(id)) files.delete(id);
 }
 
 export async function openBloomStore() {
@@ -102,6 +136,76 @@ export async function openBloomStore() {
           if (Object.entries(changes).every(([key, value]) => values?.[key] === value)) return;
           settings.put({ ...values, ...changes }, VALUES);
           markChanged(settings, read, now);
+        });
+      });
+    },
+
+    saveSymptomPreferences(previous, symptoms, now) {
+      return transaction(['settings'], 'readwrite', (tx, read) => {
+        const settings = tx.objectStore('settings');
+        read(settings.get(VALUES), values => {
+          if (JSON.stringify(values?.symptoms) !== JSON.stringify(previous)) {
+            throw new EntryChangedError('The symptom list changed in another window. Reopen it to see the latest version.');
+          }
+          settings.put({ ...values, symptoms }, VALUES);
+          markChanged(settings, read, now);
+        });
+      });
+    },
+
+    getFile(id) {
+      return transaction(['files'], 'readonly', (tx, read) => {
+        const result = {};
+        read(tx.objectStore('files').get(id), file => { result.file = file; });
+        return result;
+      }).then(result => result.file);
+    },
+
+    saveRecord(previous, fields, now, { photos = [], medicine } = {}) {
+      return transaction(STORES, 'readwrite', (tx, read) => {
+        const result = {};
+        const records = tx.objectStore('records');
+        const files = tx.objectStore('files');
+        read(records.getAll(), existing => {
+          const current = previous && existing.find(record => record.id === previous.id);
+          if (previous) requireCurrent(current, previous);
+          const record = updateRecord(current, current?.id ?? crypto.randomUUID(), fields, now);
+          const today = localDate(now);
+          if (record.type === 'medicine') Object.assign(record.data, medicineHistory(current, record, today));
+          if (record.type === 'checkin' && record.date > today) throw new EntryValidationError('Choose today or an earlier day.');
+          validateRecord(record);
+          if (!previous && record.type === 'dose') {
+            if (!medicine || medicine.id !== record.data.medicineId) throw new EntryValidationError('The medicine for this dose is missing.');
+            requireCurrent(existing.find(entry => entry.id === medicine.id), medicine);
+            validateNewDose(record, medicine, today);
+          }
+          requireVacantSlot(existing, record);
+          for (const photo of photos) files.add(photo);
+          const known = new Map();
+          const ids = entryPhotoIds(record);
+          let pending = ids.length;
+          for (const id of ids) read(files.get(id), file => {
+            known.set(id, file);
+            if (--pending === 0) validateRecordPhotos(record, known);
+          });
+          if (current) removeUnusedPhotos(files, entryPhotoIds(current), [...existing.filter(entry => entry.id !== record.id), record]);
+          records.put(record);
+          markChanged(tx.objectStore('settings'), read, now);
+          result.record = record;
+        });
+        return result;
+      }).then(result => result.record);
+    },
+
+    deleteRecord(previous, now) {
+      return transaction(STORES, 'readwrite', (tx, read) => {
+        const records = tx.objectStore('records');
+        read(records.getAll(), existing => {
+          const current = existing.find(record => record.id === previous.id);
+          requireCurrent(current, previous);
+          records.delete(current.id);
+          removeUnusedPhotos(tx.objectStore('files'), entryPhotoIds(current), existing.filter(record => record.id !== current.id));
+          markChanged(tx.objectStore('settings'), read, now);
         });
       });
     },
@@ -166,21 +270,34 @@ export async function openBloomStore() {
             noteAddition();
           });
         }
-        for (const name of ['records', 'files']) {
-          const target = tx.objectStore(name);
-          const put = items => items.forEach(item => target.put(item));
-          if (replace) {
-            target.clear();
-            put(backup[name]);
-          } else {
-            read(target.getAll(), values => {
-              const additions = mergeAdditions(values, backup[name]);
-              if (!additions.length) return;
-              put(additions);
-              noteAddition();
-            });
-          }
+        const records = tx.objectStore('records');
+        const files = tx.objectStore('files');
+        if (replace) {
+          records.clear();
+          files.clear();
+          backup.records.forEach(record => records.put(record));
+          backup.files.forEach(file => files.put(file));
+          return;
         }
+        read(records.getAll(), existing => {
+          const next = mergeRecords(existing, backup.records);
+          const before = new Map(existing.map(record => [record.id, record]));
+          const changedRecords = existing.filter(record => next.get(record.id) !== record);
+          for (const record of changedRecords) if (!next.has(record.id)) records.delete(record.id);
+          for (const record of next.values()) {
+            if (before.get(record.id) === record) continue;
+            records.put(record);
+            noteAddition();
+          }
+          read(files.getAll(), localFiles => {
+            const additions = mergeAdditions(localFiles, backup.files);
+            const byId = new Map([...localFiles, ...additions].map(file => [file.id, file]));
+            for (const record of next.values()) validateRecordPhotos(record, byId);
+            for (const file of additions) files.put(file);
+            if (additions.length) noteAddition();
+            removeUnusedPhotos(files, changedRecords.flatMap(entryPhotoIds), [...next.values()]);
+          });
+        });
       });
     },
 

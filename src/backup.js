@@ -1,38 +1,29 @@
-import { clockMilliseconds, daysBetween, isCalendarDate, isTimestamp, localDate } from './dates.js';
+import { daysBetween, isCalendarDate, isTimestamp, localDate } from './dates.js';
+import { hasText, isObject, recordKey, validateRecord, validateRecordPhotos, validSymptomPreferences } from './records.js';
 
 const FORMAT_VERSION = 1;
-const STATUSES = new Set(['confirmed', 'reported', 'planned', 'estimated', 'unknown']);
 const MIME = /^(?:[a-z0-9!#$%&'*+.^_`|~-]+\/[a-z0-9!#$%&'*+.^_`|~-]+(?:;[ -~]+)?)?$/i;
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const hasText = value => typeof value === 'string' && value.trim().length > 0;
-
 function requireValid(condition, message) {
   if (!condition) throw new Error(message);
-}
-
-function isAppointment(data) {
-  return hasText(data.title) && typeof data.place === 'string' && typeof data.notes === 'string'
-    && Array.isArray(data.questions) && data.questions.every(question => isObject(question)
-      && hasText(question.text) && typeof question.done === 'boolean');
-}
-
-function isScan(data) {
-  return ['crlMm', 'heartRateBpm'].every(key => !Object.hasOwn(data, key)
-    || (Number.isFinite(data[key]) && data[key] > 0));
-}
-
-function validateRecord(record) {
-  requireValid(isObject(record) && hasText(record.id) && hasText(record.type) && isCalendarDate(record.date)
-    && (!Object.hasOwn(record, 'time') || Number.isFinite(clockMilliseconds(record.time)))
-    && STATUSES.has(record.status) && isObject(record.data) && isTimestamp(record.createdAt)
-    && isTimestamp(record.updatedAt), 'An entry in this backup is invalid.');
-  if (record.type === 'appointment') requireValid(isAppointment(record.data), 'An appointment in this backup is invalid.');
-  if (record.type === 'scan') requireValid(isScan(record.data), 'A scan in this backup is invalid.');
 }
 
 function validateIds(items, name) {
   const ids = new Set(items.map(item => item.id));
   requireValid(ids.size === items.length, `This backup contains duplicate ${name} IDs.`);
+}
+
+function validateEntries(settings, records, files) {
+  requireValid(!Object.hasOwn(settings, 'dueDate') || isCalendarDate(settings.dueDate), 'The due date in this backup is invalid.');
+  requireValid(!Object.hasOwn(settings, 'quietHome') || typeof settings.quietHome === 'boolean',
+    'The quiet home screen setting in this backup is invalid.');
+  requireValid(!Object.hasOwn(settings, 'symptoms') || validSymptomPreferences(settings.symptoms),
+    'The symptom list in this backup is invalid.');
+  records.forEach(validateRecord);
+  validateIds(records, 'entry');
+  const keys = records.map(recordKey).filter(Boolean);
+  requireValid(new Set(keys).size === keys.length, 'This backup contains duplicate check-ins or scheduled doses.');
+  const byId = new Map(files.map(file => [file.id, file]));
+  records.forEach(record => validateRecordPhotos(record, byId));
 }
 
 function fromBase64(encoded) {
@@ -56,6 +47,7 @@ async function toBase64(blob) {
 }
 
 export async function serializeBackup(snapshot, now) {
+  validateEntries(snapshot.settings, snapshot.records, snapshot.files);
   const files = await Promise.all(snapshot.files.map(async file => ({ ...file, blob: await toBase64(file.blob) })));
   return JSON.stringify({
     app: 'bloom',
@@ -86,18 +78,13 @@ export function parseBackup(json) {
   const { settings, records, files } = backup;
   requireValid(isTimestamp(backup.exportedAt) && isObject(settings) && Array.isArray(records) && Array.isArray(files),
     'This backup is missing valid settings, entries, files or an export date.');
-  requireValid(!Object.hasOwn(settings, 'dueDate') || isCalendarDate(settings.dueDate), 'The due date in this backup is invalid.');
-  requireValid(!Object.hasOwn(settings, 'quietHome') || typeof settings.quietHome === 'boolean',
-    'The quiet home screen setting in this backup is invalid.');
-  records.forEach(validateRecord);
-  validateIds(records, 'entry');
-
   const decoded = files.map(file => {
     requireValid(isObject(file) && hasText(file.id) && hasText(file.name) && typeof file.mime === 'string'
       && MIME.test(file.mime) && typeof file.blob === 'string', 'A file in this backup is invalid.');
     return { ...file, blob: new Blob([fromBase64(file.blob)], { type: file.mime }) };
   });
   validateIds(decoded, 'file');
+  validateEntries(settings, records, decoded);
   return { settings, records, files: decoded };
 }
 
@@ -110,6 +97,22 @@ export function newerItem(incoming, current) {
 export function mergeAdditions(current, incoming) {
   const existing = new Map(current.map(item => [item.id, item]));
   return incoming.filter(item => newerItem(item, existing.get(item.id)));
+}
+
+export function mergeRecords(current, incoming) {
+  const byId = new Map(current.map(record => [record.id, record]));
+  const keyed = new Map(current.map(record => [recordKey(record), record]).filter(([key]) => key));
+  for (const record of incoming) {
+    const key = recordKey(record);
+    const matchingId = byId.get(record.id);
+    const matchingKey = keyed.get(key);
+    if (!newerItem(record, matchingId) || !newerItem(record, matchingKey)) continue;
+    if (matchingId) keyed.delete(recordKey(matchingId));
+    if (matchingKey) byId.delete(matchingKey.id);
+    byId.set(record.id, record);
+    if (key) keyed.set(key, record);
+  }
+  return byId;
 }
 
 export function mergeSettings(current, incoming) {
