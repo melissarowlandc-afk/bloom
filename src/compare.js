@@ -15,9 +15,40 @@ export const comparisons = [
   { art: 'can', lengthMm: 122, phrase: 'a soda can is tall' },
 ];
 
-export function pickComparison(lengthMm) {
-  if (!Number.isFinite(lengthMm) || lengthMm <= 0) return null;
-  return comparisons.reduce((nearest, option) => (
-    Math.abs(option.lengthMm - lengthMm) < Math.abs(nearest.lengthMm - lengthMm) ? option : nearest
+const weightComparisons = [
+  { art: 'baseball', weightG: 145, phrase: 'a baseball' },
+  { art: 'softball', weightG: 185, phrase: 'a softball' },
+  { art: 'sodacan', weightG: 370, phrase: 'a full can of soda' },
+  { art: 'soccer', weightG: 430, phrase: 'a soccer ball' },
+  { art: 'basketball', weightG: 600, phrase: 'a basketball' },
+  { art: 'waterbottle', weightG: 1000, phrase: 'a full 1-liter water bottle' },
+  { art: 'apples', weightG: 1360, phrase: 'a 3-pound bag of apples' },
+  { art: 'sugar', weightG: 1810, phrase: 'a 4-pound bag of sugar' },
+  { art: 'flour', weightG: 2270, phrase: 'a 5-pound bag of flour' },
+  { art: 'soda3l', weightG: 3100, phrase: 'a full 3-liter bottle of soda' },
+  { art: 'milk', weightG: 3900, phrase: 'a gallon of milk' },
+];
+
+function nearestComparison(options, measurement, value) {
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return options.reduce((nearest, option) => (
+    Math.abs(option[measurement] - value) < Math.abs(nearest[measurement] - value) ? option : nearest
   ));
+}
+
+export function pickComparison(lengthMm) {
+  return nearestComparison(comparisons, 'lengthMm', lengthMm);
+}
+
+export function sizeComparison({ lengthMm, weightG }) {
+  const length = pickComparison(lengthMm);
+  if (length) return { kind: 'length', comparison: length };
+  const weight = nearestComparison(weightComparisons, 'weightG', weightG);
+  return weight ? { kind: 'weight', comparison: weight } : null;
+}
+
+export function comparisonText({ kind, comparison }) {
+  return kind === 'length'
+    ? `Sprout is about as long as ${comparison.phrase}`
+    : `Sprout weighs about as much as ${comparison.phrase}`;
 }

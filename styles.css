@@ -136,6 +136,7 @@ button, input:not([type="checkbox"]), textarea, select { min-block-size: 44px; }
 .measurements li { display: flex; align-items: center; gap: .52rem; }
 .measurements .icon { width: 1.17rem; height: 1.17rem; color: #6c4685; }
 .estimate-caption { margin-block-start: .52rem; color: var(--muted); font-size: .875rem; text-align: center; text-wrap: balance; }
+.size-card .size-sprout-link { display: flex; width: fit-content; margin: .75rem auto 0; }
 
 .next-card { padding: .85rem; background: var(--wash); }
 .next-card h2 { margin-block-end: .45rem; }
@@ -184,6 +185,140 @@ button, input:not([type="checkbox"]), textarea, select { min-block-size: 44px; }
 .appointment-group h3 { padding-inline: .15rem; }
 .empty-list, .placeholder { padding: 1rem; color: var(--muted); }
 .placeholder { text-align: center; }
+
+.sprout-stack, .weekly-cards { display: grid; gap: .75rem; }
+.week-strip {
+  --week-gap: .25rem;
+  --week-width: max(44px, calc((100% - 4 * var(--week-gap)) / 5));
+  display: flex;
+  gap: var(--week-gap);
+  min-inline-size: 0;
+  padding: .2rem .35rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b799ca #e3d1ed;
+  border-radius: 1rem;
+  background: #e3d1ed;
+}
+/* The end spaces let weeks 4 and 42 sit at the center of the strip. */
+.week-strip::before, .week-strip::after {
+  content: '';
+  flex: 0 0 calc((100% - var(--week-width)) / 2 - var(--week-gap));
+}
+.week-strip button {
+  display: flex;
+  flex: 0 0 var(--week-width);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding: .15rem 0;
+  border: 0;
+  border-radius: 100px;
+  background: transparent;
+  color: var(--plum);
+  font-weight: 720;
+  line-height: 1.1;
+}
+.week-strip button:hover { background: #eadbf2; }
+.week-strip button[aria-pressed="true"] { background: var(--plum); color: #fff9f7; }
+.week-strip button:focus-visible { outline-offset: -3px; }
+.week-strip button[aria-pressed="true"]:focus-visible { outline-color: #f2dcfa; }
+.week-now { margin-block-start: .1rem; font-size: .72rem; font-weight: 650; }
+.week-start { padding-inline: .25rem; color: var(--muted); font-size: .9rem; }
+
+.week-card { overflow: hidden; }
+.week-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  min-block-size: clamp(5.3rem, 24vw, 6.2rem);
+  background: var(--wash);
+}
+.week-title { padding: .65rem .25rem .65rem .9rem; }
+.week-title h2 { font-size: clamp(1.8rem, 8vw, 2.2rem); }
+.week-label { margin-block-start: .16rem; color: var(--plum); font-size: .85rem; font-weight: 650; }
+.week-garden { position: relative; isolation: isolate; align-self: stretch; }
+.week-garden::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto .45rem 0 0;
+  block-size: 41%;
+  border-radius: 48% 63% 0 0 / 100% 100% 0 0;
+  background: #d8bce6;
+}
+.week-garden svg { position: absolute; }
+.week-garden .sprout-art {
+  inset-block-end: -.2rem;
+  inset-inline-start: 49%;
+  transform: translateX(-50%);
+  width: min(60%, 6rem);
+}
+.week-garden .lavender-art { inset: auto auto .2rem .6rem; width: 2.1rem; height: 86%; }
+.week-garden .daisy-art { inset: auto .7rem .3rem auto; width: 2.2rem; height: 53%; transform: rotate(16deg); }
+.week-size {
+  margin-inline: .9rem;
+  padding: .65rem 0 .58rem;
+  border-block-end: 1px solid #e6d7e9;
+  font-weight: 650;
+}
+.week-size .estimate-caption { margin-block-start: .16rem; font-weight: 400; text-align: start; }
+.week-sac { margin-block: .35rem .45rem; }
+.week-notes { margin-inline: .9rem; padding-block: .28rem .48rem; }
+.week-notes li {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-block-size: 44px;
+  padding-block: .42rem;
+}
+.week-notes li + li, .milestone-list li + li { border-block-start: 1px solid #e6d7e9; }
+.week-notes .icon { width: 1.2rem; height: 1.2rem; color: #6c4685; }
+.weekly-note, .milestone-card, .sprout-sources { padding: .75rem .9rem; }
+.weekly-note {
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  align-items: center;
+  gap: .65rem;
+  border-color: #debace;
+  background: #f7e7ef;
+}
+.weekly-note .lavender-art { width: 100%; height: auto; }
+.weekly-note p { margin-block-start: .3rem; }
+.milestone-list { position: relative; margin-block-start: .35rem; padding-inline-start: 2.2rem; }
+.milestone-vine { position: absolute; inset-block-start: 0; inset-inline-start: -.15rem; width: 1.9rem; height: 100%; }
+.milestone-list ol { margin: 0; padding: 0; list-style: none; }
+.milestone-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+  min-block-size: 44px;
+  padding-block: .25rem;
+}
+.milestone-reached {
+  flex: none;
+  padding: .17rem .48rem;
+  border-radius: 100px;
+  background: #e4ebd6;
+  color: #40523b;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.sprout-sources { display: grid; gap: .4rem; color: var(--muted); font-size: .875rem; }
+.sprout-sources h2 { color: var(--ink); font-size: 1.28rem; }
+.sprout-sources ul { display: grid; gap: .22rem; }
+.sprout-sources a {
+  display: grid;
+  align-content: center;
+  min-block-size: 44px;
+  padding-block: .25rem;
+  color: var(--plum);
+  text-underline-offset: .14em;
+}
+
 .history-link {
   display: flex;
   align-items: center;

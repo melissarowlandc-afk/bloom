@@ -1,14 +1,14 @@
 import { comparisonArt, daisy, flowers, icon, progressRing, sprout } from './art.js';
 import { backupReminderDue } from './backup.js';
-import { pickComparison } from './compare.js';
+import { comparisonText, sizeComparison } from './compare.js';
 import { countdown, daysBetween, formatDate, formatFullDate, formatGestation, formatTime, gestationalDays,
   greeting, localDate, trimester } from './dates.js';
-import { estimateCaption, estimateSize, formatLength, formatWeight } from './size.js';
+import { estimateCaption, estimateSize, formatLength, formatSac, formatWeight } from './size.js';
 import { todayMedicines } from './medicine-screen.js';
 import { statusLine } from './track-ui.js';
 import { button, dateInput, element, feedback, input, labelField, runAction, submitButton } from './ui.js';
 
-export const APP_VERSION = '0.2.1';
+export const APP_VERSION = '0.3.1';
 
 function title(text) {
   const heading = element('h1', '', text);
@@ -79,33 +79,33 @@ function todayHeader(now, settings, openSettings) {
   return header;
 }
 
-function measure(name, value, suffix = '') {
+function measure(name, prefix, value, suffix = '') {
   const row = element('li');
   const text = element('span');
-  text.append('About ', element('strong', '', value), suffix);
+  text.append(prefix, element('strong', '', value), suffix);
   row.append(icon(name), text);
   return row;
 }
 
-function sizeHero(settings, records, date) {
-  const { lengthMm, weightG, basis } = estimateSize(settings.dueDate, date, records);
-  const comparison = pickComparison(lengthMm);
+function sizeHero(settings, records, date, openSprout) {
+  const estimate = estimateSize(settings.dueDate, date, records);
+  const { lengthMm, weightG, sacMm, basis } = estimate;
+  const size = sizeComparison(estimate);
   const hero = element('section', 'card size-card');
   const artwork = element('div', 'size-art');
   artwork.append(sprout());
-  if (comparison) artwork.append(comparisonArt(comparison.art));
+  if (size) artwork.append(comparisonArt(size.comparison.art));
   hero.append(artwork);
-  if (comparison) {
-    hero.append(element('h2', '', `Sprout is about as long as ${comparison.phrase}`));
+  if (size) {
     const list = element('ul', 'measurements');
-    list.append(measure('tape', formatLength(lengthMm), ', head to bottom'));
-    if (weightG !== null) list.append(measure('weight', formatWeight(weightG)));
-    hero.append(list);
+    if (size.kind === 'length') list.append(measure('tape', 'About ', formatLength(lengthMm), ', head to bottom'));
+    if (weightG !== null) list.append(measure('weight', 'About ', formatWeight(weightG)));
+    if (sacMm !== null) list.append(measure('sac', 'Whole sac about ', formatSac(sacMm), ' across'));
+    hero.append(element('h2', '', comparisonText(size)), list, element('p', 'estimate-caption', estimateCaption(basis)));
   } else {
-    const message = weightG !== null ? `Sprout weighs about ${formatWeight(weightG)}` : 'There’s no size estimate for today.';
-    hero.append(element('h2', '', message));
+    hero.append(element('h2', '', 'There’s no size estimate for today.'));
   }
-  if (comparison || weightG !== null) hero.append(element('p', 'estimate-caption', estimateCaption(basis)));
+  hero.append(button('Sprout this week', 'secondary size-sprout-link', openSprout));
   return hero;
 }
 
@@ -148,7 +148,7 @@ function nextAppointment(record, edit) {
 
 export function today(state, now, upcoming, actions) {
   const content = element('div', 'today-stack');
-  if (!state.settings.quietHome) content.append(sizeHero(state.settings, state.records, localDate(now)));
+  if (!state.settings.quietHome) content.append(sizeHero(state.settings, state.records, localDate(now), actions.sprout));
   const [medicines, lastDays] = todayMedicines(state.records, localDate(now), actions.track);
   if (medicines) content.append(medicines);
   content.append(nextAppointment(upcoming[0], actions.appointment));

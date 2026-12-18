@@ -33,6 +33,16 @@ export function weightForDays(days) {
   return Math.exp(0.578 + 0.332 * weeks - 0.00354 * weeks ** 2);
 }
 
+// Ouyang Y, Qin J, Lin G, Xiang S, Li X (BMC Pregnancy and Childbirth, 2020), doi: 10.1186/s12884-020-03186-2.
+export function sacForDays(days) {
+  if (!Number.isFinite(days) || days < 42 || days > 76) return null;
+  return -29.180 + 1.070 * days;
+}
+
+export function sizeForDays(days) {
+  return { lengthMm: lengthForDays(days), weightG: weightForDays(days), sacMm: sacForDays(days) };
+}
+
 export function estimateSize(dueDate, today, records = []) {
   const scans = records.filter(record => record.type === 'scan' && isCalendarDate(record.date)
     && record.date <= today && !uncertainStatus(record.status) && weeksFromCrl(record.data?.crlMm) !== null);
@@ -41,10 +51,8 @@ export function estimateSize(dueDate, today, records = []) {
   const scan = scans[0];
   const difference = scan ? weeksFromCrl(scan.data.crlMm) * 7 - gestationalDays(dueDate, scan.date) : 0;
   const offsetDays = Math.max(-7, Math.min(7, difference));
-  const adjustedDays = gestationalDays(dueDate, today) + offsetDays;
   return {
-    lengthMm: lengthForDays(adjustedDays),
-    weightG: weightForDays(adjustedDays),
+    ...sizeForDays(gestationalDays(dueDate, today) + offsetDays),
     offsetDays,
     basis: scan ? { type: 'scan', date: scan.date } : { type: 'dates' },
   };
@@ -62,4 +70,8 @@ export function formatLength(lengthMm) {
 
 export function formatWeight(weightG) {
   return weightG < 1000 ? `${Math.round(weightG)} g` : `${(weightG / 1000).toFixed(1)} kg`;
+}
+
+export function formatSac(sacMm) {
+  return `${Math.round(sacMm)} mm`;
 }

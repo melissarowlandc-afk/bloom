@@ -7,6 +7,7 @@ import { historyScreen, noteDialog } from './history-screen.js';
 import { historyQueryAfterSave, isHistoryNote } from './history.js';
 import { enableOffline } from './offline.js';
 import { placeholder, plan, settings, storageProblem, today, welcome } from './screens.js';
+import { sproutScreen } from './sprout-screen.js';
 import { openBloomStore, requestPersistentStorage } from './store.js';
 import { trackActions } from './track-actions.js';
 import { track } from './track.js';
@@ -88,6 +89,7 @@ const actions = {
   persist: requestPersistentStorage,
   setDueDate,
   today: () => navigate('today'),
+  sprout: () => navigate('sprout'),
   plan: () => navigate('plan'),
   settings: () => navigate('settings'),
   history() {
@@ -173,7 +175,6 @@ const actions = {
   }),
 };
 
-const names = { sprout: 'Sprout', safe: 'Safe?' };
 for (const tab of tabs.querySelectorAll('button')) {
   const name = tab.dataset.screen;
   const symbol = element('span', 'tab-icon');
@@ -184,7 +185,8 @@ for (const tab of tabs.querySelectorAll('button')) {
 }
 
 function clockKey(time) {
-  return `${localDate(time)}/${screen === 'track' ? '' : greeting(time)}/${time.getTimezoneOffset()}`;
+  const salutation = ['track', 'sprout'].includes(screen) ? '' : greeting(time);
+  return `${localDate(time)}/${salutation}/${time.getTimezoneOffset()}`;
 }
 
 function render(resetScroll = false) {
@@ -200,6 +202,8 @@ function render(resetScroll = false) {
     if (next) nextTime = clockMilliseconds(next.time);
     content = screen === 'today' ? today(state, time, appointments.upcoming, actions)
       : plan(appointments, actions.appointment, actions.history);
+  } else if (screen === 'sprout') {
+    content = sproutScreen(state, time);
   } else if (screen === 'history') {
     content = historyScreen(state.records, historyQuery, actions);
   } else if (screen === 'settings') {
@@ -211,7 +215,7 @@ function render(resetScroll = false) {
   } else if (screen === 'error') {
     content = storageProblem(start);
   } else {
-    content = placeholder(names[screen]);
+    content = placeholder('Safe?');
   }
 
   main.dataset.screen = screen;
@@ -226,7 +230,7 @@ function render(resetScroll = false) {
 }
 
 function checkClock() {
-  if (document.hidden || dialog.open || !['today', 'plan', 'settings', 'track'].includes(screen)
+  if (document.hidden || dialog.open || !['today', 'plan', 'settings', 'track', 'sprout'].includes(screen)
     || main.querySelector('[aria-busy="true"], [data-dirty="true"]')) return;
   const time = now();
   if (lastClock !== clockKey(time) || localClockMilliseconds(time) > nextTime) render();

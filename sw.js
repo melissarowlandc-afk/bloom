@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bloom-0.2.1';
+const CACHE_NAME = 'bloom-0.3.1';
 const PRECACHE = [
   './index.html',
   './styles.css',
@@ -33,6 +33,7 @@ const PRECACHE = [
   './src/results.js',
   './src/screens.js',
   './src/size.js',
+  './src/sprout-screen.js',
   './src/status.js',
   './src/store.js',
   './src/symptom-dialogs.js',
@@ -41,6 +42,7 @@ const PRECACHE = [
   './src/track-ui.js',
   './src/track.js',
   './src/ui.js',
+  './src/weeks.js',
 ];
 
 self.addEventListener('install', event => {

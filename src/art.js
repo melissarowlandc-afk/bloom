@@ -21,11 +21,22 @@ const icons = {
   settings: '<path d="m10 3-.6 2.5-2 .9-2.2-.9-1.7 2.9 1.9 1.7v2.3L3.5 14l1.7 2.9 2.2-.8 2 1L10 20h3.5l.6-2.9 2-1 2.2.8L20 14l-1.9-1.6v-2.3L20 8.4l-1.7-2.9-2.2.9-2-.9-.6-2.5Z"/><circle cx="11.75" cy="11.6" r="3"/>',
   tape: '<rect x="3.5" y="8" width="17" height="8" rx="1"/><path d="M7.5 8v3m4-3v4m4-4v3"/>',
   weight: '<path d="M7 8h10l3 11H4L7 8Z"/><circle cx="12" cy="5.5" r="2.5"/>',
+  sac: '<circle cx="12" cy="12" r="8.5"/><circle cx="13.5" cy="13" r="1.5" fill="currentColor" stroke="none"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   left: '<path d="m14 5-7 7 7 7"/>',
   right: '<path d="m10 5 7 7-7 7"/>',
   check: '<path d="m5 12 4.5 4.5L19 7"/>',
   minus: '<path d="M6 12h12"/>',
+  heart: '<path d="M12 20s-8.5-5.3-8.5-10.2a4.6 4.6 0 0 1 8.5-2.4 4.6 4.6 0 0 1 8.5 2.4C20.5 14.7 12 20 12 20Z"/>',
+  brain: '<path d="M12 6a3.2 3.2 0 0 0-6.2-1.1A4 4 0 0 0 4 11.2a4 4 0 0 0 2 6.3 3.1 3.1 0 0 0 6-.5V6Zm0 0a3.2 3.2 0 0 1 6.2-1.1 4 4 0 0 1 1.8 6.3 4 4 0 0 1-2 6.3 3.1 3.1 0 0 1-6-.5M4 11.2c1.7-.9 3.5.1 4 1.8m12-1.8c-1.7-.9-3.5.1-4 1.8M6 5c0 1 .6 2 1.5 2.5M18 5c0 1-.6 2-1.5 2.5"/>',
+  eye: '<path d="M2.5 12s3.8-5.2 9.5-5.2 9.5 5.2 9.5 5.2-3.8 5.2-9.5 5.2S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.2"/>',
+  ear: '<path d="M6 9a6 6 0 0 1 12 0c0 3-1.5 4.3-3.2 5.8C12.9 16.4 13.5 21 10 21a3 3 0 0 1-3-3m3-9a2 2 0 1 1 4 0c0 2-3 2.6-3 5.2"/>',
+  hand: '<path d="M7 13V6.5a1.4 1.4 0 0 1 2.8 0V11 4.5a1.4 1.4 0 0 1 2.8 0V11 5.5a1.4 1.4 0 0 1 2.8 0V12 8a1.4 1.4 0 0 1 2.8 0v7.5a5.5 5.5 0 0 1-5.5 5.5H11a5 5 0 0 1-4-2l-3.2-4.4a1.5 1.5 0 0 1 2.3-1.9L8 15"/>',
+  bone: '<path d="m8 14 6-6a2.4 2.4 0 1 1 3.9-2.4A2.4 2.4 0 1 1 16 10l-6 6a2.4 2.4 0 1 1-3.9 2.4A2.4 2.4 0 1 1 8 14Z"/>',
+  lungs: '<path d="M12 3.5v6m-3 2 3-2 3 2M9 7c-2.2-1.6-5.7 3.2-6.1 9.3-.3 3.2 1.5 4.2 4.6 2.5L9 18V7Zm6 0c2.2-1.6 5.7 3.2 6.1 9.3.3 3.2-1.5 4.2-4.6 2.5L15 18V7Z"/>',
+  move: '<path d="M3 10a5 5 0 0 1 8.3-2.3L13 9.5m-4 0h4v-4m8 8.5a5 5 0 0 1-8.3 2.3L11 14.5m4 0h-4v4"/>',
+  sleep: '<path d="M13 3.5A8.7 8.7 0 1 0 20.5 16a8.7 8.7 0 0 1-7.5-12.5Zm5 1v5m-2.5-2.5h5"/>',
+  leaf: '<path d="M20.5 3.5c-8.8 0-14 3.5-14 9a4.9 4.9 0 0 0 5 5c5.5 0 9-5.2 9-14ZM4 20l10-10"/>',
 };
 
 export function icon(name) {
@@ -67,6 +78,28 @@ export function flowers() {
     <g transform="translate(1 29) scale(.78) rotate(-15 34 55)">${stem}${petals('#f4d4dd', '#a66a94')}</g>
     <g transform="translate(40 8)">${stem}${petals('#fff0d6', '#ce9b5d')}</g>
     <g transform="translate(91 21) scale(.77) rotate(13 34 55)">${stem}${petals('#bd99d4', '#81509e')}</g>
+  `);
+}
+
+export function lavenderSprig() {
+  return svg('0 0 44 83', 'lavender-art', `
+    <path d="M15 80C23 64 29 43 28 9" fill="none" stroke="#82936f" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M23 60C13 59 7 52 4 44c10 4 16 10 19 16Zm2-9c4-10 10-15 17-16-3 8-9 14-17 16ZM19 70C9 69 5 65 2 58c8 2 14 5 17 12Z"
+      fill="#aab890"/>
+    <path d="M28 13c-6-4-7-9-4-12 5 2 7 7 4 12Zm0 8c0-6 4-10 9-11 0 6-3 10-9 11Zm0 7c-7 0-12-5-12-10 7 0 11 4 12 10Zm-1 5c2-7 8-9 13-8-2 6-7 9-13 8Z"
+      fill="#b998cc"/>
+    <path d="M26 38c-8 0-13-4-14-10 7 1 12 5 14 10Zm-2 9c2-7 7-10 13-11-1 6-6 10-13 11Zm0-2c-8 0-13-4-14-9 7 0 12 3 14 9Z"
+      fill="#9f74b5"/>
+  `);
+}
+
+export function milestoneVine() {
+  return svg('0 0 37 213', 'milestone-vine', `
+    <path d="M17 208c6-30-10-49-5-76s15-34 13-57S13 39 17 17"
+      fill="none" stroke="#82936f" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M20 183c3-10 9-15 15-16-1 7-7 14-15 16Zm-3-13c-9-4-12-12-12-21 8 5 12 12 12 21Zm-3-36c2-10 8-15 15-17-1 8-7 15-15 17Zm7-30c-9-2-14-8-16-16 8 2 14 7 16 16Zm4-22c7-6 9-13 8-20-6 5-9 12-8 20Zm-4-27c-8-2-13-8-14-15 7 2 13 7 14 15Z"
+      fill="#aab890"/>
+    <g transform="translate(-2 1) scale(.56)">${petals('#ffecca', '#d5a063')}</g>
   `);
 }
 
@@ -135,6 +168,35 @@ function battery(label, width, fill) {
     <text x="56" y="73" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#553564">${label}</text>`;
 }
 
+function sodaCan(detail = '') {
+  return `<g transform="rotate(-10 56 56)" stroke="#674768" stroke-width="2.4">
+    <path d="M31 29c0-8 6-13 13-13h24c7 0 13 5 13 13v60c0 7-6 10-14 10H45c-8 0-14-3-14-10Z" fill="#d6bcdf"/>
+    <path d="M32 43h48v37H32Z" fill="#ecc5d1" stroke="none"/>
+    <ellipse cx="56" cy="24" rx="24" ry="8" fill="#e9deeb"/><ellipse cx="57" cy="24" rx="7" ry="2.5" fill="#bcabc5" stroke-width="1.5"/>
+    <path d="M43 67c8-10 18-10 26-14" fill="none" stroke="#a273a6" stroke-linecap="round"/>
+    ${detail}</g>`;
+}
+
+function stitchedBall(fill, seams) {
+  return `<circle cx="56" cy="56" r="39" fill="${fill}" stroke="#674768" stroke-width="2.5"/>
+    <path d="M33 36a30 30 0 0 1 25-11" fill="none" stroke="#fff4df" stroke-width="3" stroke-linecap="round"/>
+    <g fill="none" stroke="${seams}" stroke-width="1.9" stroke-linecap="round">
+      <path d="M31 30c18 13 18 39 0 52m50-52c-18 13-18 39 0 52"/>
+      <path d="m34 40 7-4m-2 13 7-2m-7 11 7 1m-9 7 7 3m-11 4 6 5m32-42 7 4m-12 7 7 2m-7 10 7-1m-5 11 7-3m-2 12 6-5"/>
+    </g>`;
+}
+
+function paperBag(label, fill, accent) {
+  return `<g stroke="#674768" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M32 21h47l1 17 9 53-8 11H29l-6-11 8-53Z" fill="${fill}"/>
+    <path d="M32 21h47v11H32Z" fill="${accent}"/>
+    <path d="M29 93h52m-49-5 4-38m43 38-4-38" fill="none" stroke="#674768" stroke-opacity=".38"/>
+    <rect x="36" y="49" width="40" height="27" rx="5" fill="#fff4df" stroke-width="1.4"/>
+    <text x="56" y="66" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700"
+      fill="#553564" stroke="none">${label}</text>
+  </g>`;
+}
+
 const objects = {
   nickel: `<path d="M14 52h84v12c0 12-20 21-42 21s-42-9-42-21Z" fill="#bfb4ca" stroke="#674768" stroke-width="2.5"/>
     <ellipse cx="56" cy="51" rx="42" ry="19" fill="#e4dbea" stroke="#674768" stroke-width="2.5"/>
@@ -183,12 +245,53 @@ const objects = {
     <path d="M28 49c18 7 38 7 56 0M56 13v40" fill="none"/>
     <rect x="52" y="26" width="8" height="16" rx="4" fill="#a982bc"/>
     <path d="M66 90c6-2 10-7 12-12" fill="none" stroke="#f6eafa" stroke-linecap="round"/></g>`,
-  can: `<g transform="rotate(-10 56 56)" stroke="#674768" stroke-width="2.4">
-    <path d="M31 29c0-8 6-13 13-13h24c7 0 13 5 13 13v60c0 7-6 10-14 10H45c-8 0-14-3-14-10Z" fill="#d6bcdf"/>
-    <path d="M32 43h48v37H32Z" fill="#ecc5d1" stroke="none"/>
-    <ellipse cx="56" cy="24" rx="24" ry="8" fill="#e9deeb"/><ellipse cx="57" cy="24" rx="7" ry="2.5" fill="#bcabc5" stroke-width="1.5"/>
-    <path d="M43 67c8-10 18-10 26-14" fill="none" stroke="#a273a6" stroke-linecap="round"/>
-    ${dimensionBracket(90, 16, 90, 99)}</g>`,
+  can: sodaCan(dimensionBracket(90, 16, 90, 99)),
+  baseball: stitchedBall('#fff0db', '#b96b79'),
+  softball: stitchedBall('#efd58c', '#a5647c'),
+  sodacan: sodaCan(),
+  soccer: `<circle cx="56" cy="56" r="39" fill="#fff0df" stroke="#674768" stroke-width="2.5"/>
+    <path d="m56 43 13 9-5 15H48l-5-15Z" fill="#9071a5" stroke="#674768" stroke-width="1.65"/>
+    <path d="M56 43V30m13 22 13-5M64 67l7 11M48 67l-7 11m2-26-13-5"
+      fill="none" stroke="#674768" stroke-width="1.7"/>
+    <path d="M43 20q13-4 26 0l-5 8-8 4-8-4Zm50 25q3 10 1 19l-8-5-5-12 6-8ZM79 86q-9 7-19 8l2-9 9-8 9 1Zm-46 0q9 7 19 8l-2-9-9-8-9 1ZM19 45q-3 10-1 19l8-5 5-12-6-8Z"
+      fill="#9071a5"/>`,
+  basketball: `<circle cx="56" cy="56" r="39" fill="#ecb687" stroke="#674768" stroke-width="2.5"/>
+    <g transform="rotate(-24 56 56)" fill="none" stroke="#7f5166" stroke-width="2.1">
+      <path d="M17 56h78M56 17v78M29 28c15 12 15 44 0 56m54-56c-15 12-15 44 0 56"/>
+    </g>
+    <path d="M30 46c2-7 6-12 13-16" fill="none" stroke="#f8d4a8" stroke-width="2.3" stroke-linecap="round"/>`,
+  waterbottle: `<g transform="rotate(9 56 56)" stroke="#674768" stroke-width="2.4" stroke-linejoin="round">
+    <rect x="45" y="9" width="22" height="12" rx="3" fill="#9e82bd"/>
+    <path d="M46 21h20v8c0 5 12 9 12 19v44a9 9 0 0 1-9 9H43a9 9 0 0 1-9-9V48c0-10 12-14 12-19Z" fill="#c5dbe5"/>
+    <path d="M35 54c14-4 28-4 42 0v18c-14-4-28-4-42 0Z" fill="#e6cdf0" stroke="none"/>
+    <path d="M56 55c-3 4-5 6-5 9a5 5 0 0 0 10 0c0-3-2-5-5-9Z" fill="#80a7bf" stroke="none"/>
+    <path d="M43 79q13-4 26 0m-26 9q13-4 26 0M43 44v5" fill="none" stroke="#f1f5f5" stroke-linecap="round"/>
+  </g>`,
+  apples: `<g stroke="#674768" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M44 40V26a12 12 0 0 1 24 0v14" fill="none"/>
+    <path d="M20 35h72l-2 61H22Z" fill="#e9d1aa"/>
+    <rect x="33" y="47" width="46" height="37" rx="8" fill="#fff0d9" stroke="none"/>
+    <path d="M48 60c-8-6-16 0-12 11 2 6 7 9 12 7 5 2 10-1 12-7 4-11-4-17-12-11Z" fill="#d990a3" stroke-width="1.6"/>
+    <path d="M64 58c-6-6-14-1-12 8 1 6 6 10 11 9 5 2 9-1 12-7 4-9-4-15-11-10Z" fill="#e4a0a9" stroke-width="1.6"/>
+    <path d="M48 60c0-6 3-8 8-8-1 5-4 7-8 8Zm16-2c-1-5 2-8 7-9 0 5-3 8-7 9Z" fill="#9fb483" stroke="none"/>
+    <path d="M25 42h62m-61 48h60" fill="none" stroke="#b69483" stroke-width="1.5"/>
+  </g>`,
+  sugar: paperBag('SUGAR', '#ead2ea', '#c9a6dc'),
+  flour: paperBag('FLOUR', '#f1d9b4', '#d1b890'),
+  soda3l: `<g stroke="#674768" stroke-width="2.4" stroke-linejoin="round">
+    <rect x="44" y="8" width="24" height="13" rx="3" fill="#ba89b7"/>
+    <path d="M46 21h20v10c0 7 22 12 22 31v29c0 8-5 12-13 12H37c-8 0-13-4-13-12V62c0-19 22-24 22-31Z" fill="#a27983"/>
+    <path d="M26 61q30-10 60 0v22q-30-10-60 0Z" fill="#efc6d5" stroke="none"/>
+    <path d="M44 73q8-9 19-9m-4 10 9-5" fill="none" stroke="#a05f90" stroke-linecap="round"/>
+    <path d="M37 50c4-5 7-6 12-8" fill="none" stroke="#e7bfc0" stroke-linecap="round"/>
+  </g>`,
+  milk: `<g stroke="#674768" stroke-width="2.4" stroke-linejoin="round">
+    <rect x="35" y="9" width="28" height="13" rx="3" fill="#9aafcc"/>
+    <path d="M36 22h26l17 12c9 6 12 10 12 21v37a9 9 0 0 1-9 9H30a9 9 0 0 1-9-9V53c0-12 10-16 15-23Zm31 18v16h12V51c0-5-6-8-12-11Z"
+      fill="#fff1dc" fill-rule="evenodd"/>
+    <rect x="31" y="62" width="48" height="27" rx="6" fill="#c7d8e8" stroke="none"/>
+    <path d="M45 79c7-9 15-9 21-2" fill="none" stroke="#7c92b4" stroke-linecap="round"/>
+  </g>`,
 };
 
 export function comparisonArt(name) {
