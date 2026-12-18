@@ -1,3 +1,4 @@
+import { sizeComparison } from './compare.js';
 import { formatShortDate, gestationalDays, isCalendarDate } from './dates.js';
 import { uncertainStatus } from './status.js';
 
@@ -58,6 +59,22 @@ export function estimateSize(dueDate, today, records = []) {
   };
 }
 
+export function dailyGrowth(estimate, dueDate, today) {
+  if (!estimate) return null;
+  const kind = sizeComparison(estimate)?.kind;
+  if (!kind) return null;
+
+  const days = gestationalDays(dueDate, today) + estimate.offsetDays;
+  const measurement = kind === 'length' ? 'lengthMm' : 'weightG';
+  const current = sizeForDays(days)[measurement];
+  const previous = sizeForDays(days - 1)[measurement];
+  if (current === null || previous === null) return null;
+
+  const growth = current - previous;
+  if (growth <= 0) return null;
+  return kind === 'length' ? { kind, mm: growth } : { kind, g: growth };
+}
+
 export function estimateCaption(basis) {
   return basis.type === 'scan'
     ? `Estimate from your dates and ${formatShortDate(basis.date)} scan`
@@ -74,4 +91,11 @@ export function formatWeight(weightG) {
 
 export function formatSac(sacMm) {
   return `${Math.round(sacMm)} mm`;
+}
+
+export function formatGrowth(growth) {
+  if (growth.kind === 'length') {
+    return growth.mm < 0.1 ? 'less than 0.1 mm' : `${Math.round(growth.mm * 10) / 10} mm`;
+  }
+  return growth.g < 1 ? 'less than 1 g' : `${Math.round(growth.g)} g`;
 }

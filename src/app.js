@@ -1,7 +1,10 @@
 import { groupAppointments } from './appointments.js';
 import { icon } from './art.js';
 import { backupDialog, restoreDialog } from './backup-dialogs.js';
-import { clockMilliseconds, greeting, localClockMilliseconds, localDate } from './dates.js';
+import { checklistDetailsDialog, ownItemDialog } from './checklist-dialogs.js';
+import { checklistScreen } from './checklist-screen.js';
+import { checklistView, hideRecord, ownItemRecord, showRecord, toggleRecord } from './checklists.js';
+import { clockMilliseconds, gestationalDays, greeting, localClockMilliseconds, localDate } from './dates.js';
 import { appointmentDialog, dueDateDialog, eraseDialog } from './entry-dialogs.js';
 import { historyScreen, noteDialog } from './history-screen.js';
 import { historyQueryAfterSave, isHistoryNote } from './history.js';
@@ -20,9 +23,9 @@ const tabs = document.querySelector('#tabs');
 const notice = document.querySelector('#notice');
 const dialog = document.querySelector('#modal');
 const modal = dialogController(dialog, focusHeading);
-const doseAnnouncement = element('p', 'visually-hidden');
-doseAnnouncement.setAttribute('role', 'status');
-document.body.append(doseAnnouncement);
+const quickAnnouncement = element('p', 'visually-hidden');
+quickAnnouncement.setAttribute('role', 'status');
+document.body.append(quickAnnouncement);
 
 const override = location.hostname === 'localhost' ? new URLSearchParams(location.search).get('now') : null;
 const fixedTime = override ? Date.parse(override) : NaN;
@@ -32,6 +35,7 @@ let store;
 let state;
 let screen = 'loading';
 let historyQuery = '';
+const checklistSelection = { list: 'safe', hiddenOpen: false };
 const safeFilters = { query: '', category: 'All' };
 let lastClock;
 let nextTime = Infinity;
@@ -86,8 +90,71 @@ async function finishQuickDose({ data, date, time }) {
     const check = Array.from(main.querySelectorAll('[data-dose-slot]')).find(control => control.dataset.doseSlot === key);
     check?.focus({ preventScroll: true });
   }
-  doseAnnouncement.textContent = `${data.name} recorded`;
+  quickAnnouncement.textContent = `${data.name} recorded`;
 }
+
+function checklistControl(kind, id) {
+  return main.querySelector(`[data-checklist-${kind}="${CSS.escape(id)}"]`);
+}
+
+const checklistActions = {
+  open() {
+    checklistSelection.hiddenOpen = false;
+    return navigate('checklists');
+  },
+  back: () => navigate('plan'),
+  async select(list) {
+    if (checklistSelection.list === list) return;
+    checklistSelection.list = list;
+    checklistSelection.hiddenOpen = false;
+    if (await sync('checklists', { resetScroll: true })) {
+      main.querySelector('.checklist-stack .segment[aria-pressed="true"]')?.focus({ preventScroll: true });
+    }
+  },
+  setHiddenOpen(open) { checklistSelection.hiddenOpen = open; },
+  async toggle(item) {
+    const list = checklistSelection.list;
+    const time = now();
+    const saved = await store.saveChecklist(item.record, toggleRecord(item.record, item.id, time), time);
+    if (screen !== 'checklists' || list !== checklistSelection.list) return;
+    if (await sync('checklists', { preserveScroll: true }) && !dialog.open) {
+      checklistControl('check', saved.id)?.focus({ preventScroll: true });
+      quickAnnouncement.textContent = `${item.title} ${saved.data.done ? 'done' : 'not done'}`;
+    }
+  },
+  details(item) {
+    if (item.record?.data.list) {
+      ownItemDialog(modal, item.record, item.record.data.list, checklistActions);
+    } else {
+      checklistDetailsDialog(modal, item, async () => {
+        const time = now();
+        await store.saveChecklist(item.record, hideRecord(item.record, item.id, time), time);
+        await finish('', 'checklists');
+      });
+    }
+  },
+  add() { ownItemDialog(modal, undefined, checklistSelection.list, checklistActions); },
+  async saveOwn(previous, list, title) {
+    const time = now();
+    const id = previous?.id ?? crypto.randomUUID();
+    const saved = await store.saveChecklist(previous, ownItemRecord(previous, { id, list, title }, time), time);
+    if (list !== checklistSelection.list) checklistSelection.hiddenOpen = false;
+    checklistSelection.list = list;
+    await finish('', 'checklists', () => checklistControl(previous ? 'details' : 'check', saved.id));
+  },
+  async removeOwn(previous) {
+    await store.deleteRecord(previous, now());
+    await finish('', 'checklists', () => main.querySelector('.checklist-add'));
+  },
+  async show(item) {
+    const list = checklistSelection.list;
+    const time = now();
+    await store.saveChecklist(item.record, showRecord(item.record, item.id, time), time);
+    if (screen === 'checklists' && list === checklistSelection.list && await sync('checklists', { preserveScroll: true })) {
+      main.querySelector('.checklist-hidden-toggle')?.focus({ preventScroll: true });
+    }
+  },
+};
 
 async function setDueDate(dueDate) {
   await store.saveSettings({ dueDate }, now());
@@ -95,6 +162,7 @@ async function setDueDate(dueDate) {
 }
 
 const actions = {
+  checklists: checklistActions,
   track: trackActions({ modal, now, state: () => state, store: () => store, finish, finishQuickDose, notify,
     async refresh(selector, focus = true) {
       if (!await sync() || !focus) return;
@@ -202,7 +270,7 @@ for (const tab of tabs.querySelectorAll('button')) {
 }
 
 function clockKey(time) {
-  const salutation = ['track', 'sprout'].includes(screen) ? '' : greeting(time);
+  const salutation = ['track', 'sprout', 'checklists'].includes(screen) ? '' : greeting(time);
   return `${localDate(time)}/${salutation}/${time.getTimezoneOffset()}`;
 }
 
@@ -218,7 +286,10 @@ function render(resetScroll = false) {
     const next = appointments.upcoming.find(record => record.date === date && record.time);
     if (next) nextTime = clockMilliseconds(next.time);
     content = screen === 'today' ? today(state, time, appointments.upcoming, actions)
-      : plan(appointments, actions.appointment, actions.history);
+      : plan(appointments, state.records, actions);
+  } else if (screen === 'checklists') {
+    const week = Math.floor(gestationalDays(state.settings.dueDate, date) / 7);
+    content = checklistScreen(checklistView(checklistSelection.list, state.records, week), checklistSelection, actions.checklists);
   } else if (screen === 'sprout') {
     content = sproutScreen(state, time);
   } else if (screen === 'history') {
@@ -239,7 +310,7 @@ function render(resetScroll = false) {
   main.replaceChildren(...content);
   if (resetScroll) main.scrollTop = 0;
   tabs.hidden = ['welcome', 'error'].includes(screen);
-  const activeTab = screen === 'history' ? 'plan' : screen;
+  const activeTab = ['history', 'checklists'].includes(screen) ? 'plan' : screen;
   for (const tab of tabs.querySelectorAll('button')) {
     if (tab.dataset.screen === activeTab) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
@@ -247,7 +318,7 @@ function render(resetScroll = false) {
 }
 
 function checkClock() {
-  if (document.hidden || dialog.open || !['today', 'plan', 'settings', 'track', 'sprout'].includes(screen)
+  if (document.hidden || dialog.open || !['today', 'plan', 'checklists', 'settings', 'track', 'sprout'].includes(screen)
     || main.querySelector('[aria-busy="true"], [data-dirty="true"]')) return;
   const time = now();
   if (lastClock !== clockKey(time) || localClockMilliseconds(time) > nextTime) render();

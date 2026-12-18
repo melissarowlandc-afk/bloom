@@ -1,14 +1,16 @@
 import { comparisonArt, daisy, flowers, icon, progressRing, sprout } from './art.js';
 import { backupReminderDue } from './backup.js';
+import { CHECKLISTS } from './checklist-data.js';
+import { checklistView } from './checklists.js';
 import { comparisonText, sizeComparison } from './compare.js';
 import { countdown, daysBetween, formatDate, formatFullDate, formatGestation, formatTime, gestationalDays,
   greeting, localDate, trimester } from './dates.js';
-import { estimateCaption, estimateSize, formatLength, formatSac, formatWeight } from './size.js';
+import { dailyGrowth, estimateCaption, estimateSize, formatGrowth, formatLength, formatSac, formatWeight } from './size.js';
 import { todayMedicines } from './medicine-screen.js';
 import { statusLine } from './track-ui.js';
 import { button, dateInput, element, feedback, input, labelField, runAction, submitButton } from './ui.js';
 
-export const APP_VERSION = '0.4.0';
+export const APP_VERSION = '0.5.1';
 
 function title(text) {
   const heading = element('h1', '', text);
@@ -101,6 +103,13 @@ function sizeHero(settings, records, date, openSprout) {
     if (size.kind === 'length') list.append(measure('tape', 'About ', formatLength(lengthMm), ', head to bottom'));
     if (weightG !== null) list.append(measure('weight', 'About ', formatWeight(weightG)));
     if (sacMm !== null) list.append(measure('sac', 'Whole sac about ', formatSac(sacMm), ' across'));
+    const growth = dailyGrowth(estimate, settings.dueDate, date);
+    if (growth) {
+      const amount = formatGrowth(growth);
+      const verb = growth.kind === 'length' ? 'Grew' : 'Gained';
+      const about = amount.startsWith('less than ') ? '' : 'about ';
+      list.append(measure('grow', `${verb} ${about}`, amount, ' since yesterday'));
+    }
     hero.append(element('h2', '', comparisonText(size)), list, element('p', 'estimate-caption', estimateCaption(basis)));
   } else {
     hero.append(element('h2', '', 'There’s no size estimate for today.'));
@@ -173,13 +182,29 @@ function appointmentList(name, records, edit, empty, upcoming = false) {
   return section;
 }
 
-export function plan({ upcoming, past }, edit, openHistory) {
+export function plan({ upcoming, past }, records, actions) {
   const stack = element('div', 'screen-stack');
+  const checklists = button('', 'card history-link', actions.checklists.open);
+  const copy = element('span', 'checklist-link-copy');
+  const title = element('span', '', 'Checklists');
+  title.id = 'plan-checklists-title';
+  const counts = element('span', 'checklist-link-counts');
+  counts.id = 'plan-checklists-progress';
+  for (const { id, title } of CHECKLISTS) {
+    const { done, total } = checklistView(id, records).progress;
+    counts.append(element('span', '', `${title}: ${done} of ${total}`));
+  }
+  copy.append(title, counts);
+  checklists.setAttribute('aria-labelledby', title.id);
+  checklists.setAttribute('aria-describedby', counts.id);
+  checklists.append(copy, icon('right'));
+
+  const edit = actions.appointment;
   const top = element('div', 'section-top');
   top.append(element('h2', '', 'Appointments'), button('Add appointment', 'primary', () => edit(), icon('plus')));
-  const history = button('My history', 'card history-link', openHistory);
+  const history = button('My history', 'card history-link', actions.history);
   history.append(icon('right'));
-  stack.append(top,
+  stack.append(checklists, top,
     appointmentList('Upcoming', upcoming, edit, 'No upcoming appointments.', true),
     history, appointmentList('Past', past, edit, 'No past appointments.'));
   return [scene('Plan'), stack];

@@ -22,6 +22,7 @@ const icons = {
   tape: '<rect x="3.5" y="8" width="17" height="8" rx="1"/><path d="M7.5 8v3m4-3v4m4-4v3"/>',
   weight: '<path d="M7 8h10l3 11H4L7 8Z"/><circle cx="12" cy="5.5" r="2.5"/>',
   sac: '<circle cx="12" cy="12" r="8.5"/><circle cx="13.5" cy="13" r="1.5" fill="currentColor" stroke="none"/>',
+  grow: '<path d="M12 20V4m-5 5 5-5 5 5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   search: '<circle cx="10.5" cy="10.5" r="5.75"/><path d="m15 15 4.5 4.5"/>',
   'safe-ok': '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.7 5.3-5.3"/>',
@@ -77,6 +78,16 @@ function petals(fill, center) {
 
 export function daisy() {
   return svg('10 3 48 61', 'daisy-art', `${stem}${petals('#ffecca', '#d5a063')}`);
+}
+
+export function checklistDaisy() {
+  return svg('0 0 63 70', 'daisy-art', `
+    <path d="M24 67c5-10 8-19 8-35m-5 28c-6-2-12-7-12-13 7 2 12 5 12 13Zm2-7c5-7 10-10 17-10-3 6-9 10-17 10Z" stroke="#788663" stroke-width="1.3" fill="#b5bb98" stroke-linecap="round"/>
+    <path d="M29 24C19 18 21 7 26 6c5-1 8 5 7 13 5-10 13-11 16-6 3 4-2 9-9 13 12-3 18 1 17 6-1 6-10 7-19 3 7 7 7 15 1 17-5 2-9-6-9-15-4 10-12 12-16 8-3-4 3-11 11-14-11 2-19-3-17-8 2-5 12-5 21 1Z" fill="#fff0d8"/>
+    <path d="M27 21l3 5m8-5-3 5m9 5-6-1m-3 10-1-5m-12 3 5-4m-4-6 4 1" stroke="#d8bbba" stroke-width="1" stroke-linecap="round"/>
+    <path d="M38 29c0 4-3 7-7 7s-6-3-6-6c0-4 3-7 7-7 3 0 6 3 6 6Z" fill="#d9a95f"/>
+    <path d="M29 28h.2m4-1h.2m-.1 5h.2m-4 .1h.2" stroke="#a3744d" stroke-width="1.3" stroke-linecap="round"/>
+  `);
 }
 
 export function flowers() {

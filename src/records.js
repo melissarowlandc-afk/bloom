@@ -1,4 +1,5 @@
 import { DEFAULT_SYMPTOMS, MOODS } from './checkins.js';
+import { CHECKLISTS } from './checklist-data.js';
 import { clockMilliseconds, isCalendarDate, isTimestamp } from './dates.js';
 import { doseSlot, INJECTION_AREA_LIMIT, REACTIONS, ROUTES } from './medicines.js';
 import { typedComparator } from './results.js';
@@ -8,6 +9,7 @@ export const isObject = value => value !== null && typeof value === 'object' && 
 export const hasText = value => typeof value === 'string' && value.trim().length > 0;
 export const NOTE_TITLE_LIMIT = 120;
 export const NOTE_BODY_LIMIT = 10_000;
+export const CHECKLIST_TITLE_LIMIT = 80;
 const string = value => typeof value === 'string';
 const boolean = value => typeof value === 'boolean';
 const time = value => Number.isFinite(clockMilliseconds(value));
@@ -118,7 +120,20 @@ export function validNote(data) {
     && string(data.body) && data.body.length <= NOTE_BODY_LIMIT;
 }
 
-const validators = { appointment, checkin, symptom, contact, medicine, dose, scan, lab, note: validNote };
+export const checklistRecordId = item => `checklist-${item}`;
+
+function checklist(data, record) {
+  if (record.status !== 'confirmed' || !boolean(data.done)) return false;
+  if (Object.hasOwn(data, 'item')) {
+    return hasText(data.item) && record.id === checklistRecordId(data.item) && boolean(data.hidden)
+      && Object.keys(data).every(member('item', 'done', 'hidden'));
+  }
+  return CHECKLISTS.some(list => list.id === data.list) && hasText(data.title)
+    && data.title === data.title.trim() && data.title.length <= CHECKLIST_TITLE_LIMIT
+    && Object.keys(data).every(member('list', 'title', 'done'));
+}
+
+const validators = { appointment, checkin, symptom, contact, medicine, dose, scan, lab, note: validNote, checklist };
 
 export class EntryValidationError extends Error {}
 
@@ -145,6 +160,7 @@ export function validSymptomPreferences(value) {
 export function recordKey(record) {
   if (record.type === 'checkin') return `checkin:${record.date}`;
   if (record.type === 'dose' && record.data.kind === 'scheduled') return `dose:${doseSlot(record.data.medicineId, record.date, record.time)}`;
+  if (record.type === 'checklist' && Object.hasOwn(record.data, 'item')) return `checklist:${record.data.item}`;
   return null;
 }
 

@@ -21,7 +21,7 @@ function validateEntries(settings, records, files) {
   records.forEach(validateRecord);
   validateIds(records, 'entry');
   const keys = records.map(recordKey).filter(Boolean);
-  requireValid(new Set(keys).size === keys.length, 'This backup contains duplicate check-ins or scheduled doses.');
+  requireValid(new Set(keys).size === keys.length, 'This backup contains duplicate check-ins, scheduled doses or checklist items.');
   const byId = new Map(files.map(file => [file.id, file]));
   records.forEach(record => validateRecordPhotos(record, byId));
 }

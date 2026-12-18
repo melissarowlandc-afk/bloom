@@ -197,12 +197,29 @@ export async function openBloomStore() {
       }).then(result => result.record);
     },
 
+    saveChecklist(previous, record, now) {
+      return transaction(['settings', 'records'], 'readwrite', (tx, read) => {
+        validateRecord(record);
+        const records = tx.objectStore('records');
+        read(records.get(record.id), current => {
+          if (previous) requireCurrent(current, previous);
+          else if (current) throw new EntryChangedError('This checklist item changed in another window. Reopen Checklists to see the latest version.');
+          records.put(record);
+          markChanged(tx.objectStore('settings'), read, now);
+        });
+        return record;
+      });
+    },
+
     deleteRecord(previous, now) {
       return transaction(STORES, 'readwrite', (tx, read) => {
         const records = tx.objectStore('records');
         read(records.getAll(), existing => {
           const current = existing.find(record => record.id === previous.id);
           requireCurrent(current, previous);
+          if (current.type === 'checklist' && Object.hasOwn(current.data, 'item')) {
+            throw new EntryValidationError('Hide this built-in checklist item from its details.');
+          }
           records.delete(current.id);
           removeUnusedPhotos(tx.objectStore('files'), entryPhotoIds(current), existing.filter(record => record.id !== current.id));
           markChanged(tx.objectStore('settings'), read, now);
