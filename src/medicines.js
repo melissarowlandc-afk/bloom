@@ -5,6 +5,7 @@ export const ROUTES = {
   oral: 'By mouth', injection: 'Injection', patch: 'Patch', vaginal: 'Vaginal', skin: 'On skin', other: 'Other',
 };
 export const REACTIONS = ['pain', 'itch', 'bruise', 'lump'];
+export const INJECTION_AREA_LIMIT = 80;
 
 export function scheduledTimes(plan, date) {
   if (!plan || plan.state !== 'active' || date < plan.startDate || (plan.lastDay && date > plan.lastDay)) return [];
@@ -32,11 +33,19 @@ export function asNeededOn(medicines, date) {
   });
 }
 
+function planKey({ schedule, ...plan }) {
+  const { kind, everyDays, times } = schedule ?? {};
+  const clocks = Array.isArray(times) ? times.map(clockMilliseconds).sort((a, b) => a - b) : [];
+  return JSON.stringify({ ...plan, schedule: { kind, everyDays, times: clocks } });
+}
+
 export function medicineHistory(previous, next, today) {
-  if (!previous || JSON.stringify(planSnapshot(previous)) === JSON.stringify(planSnapshot(next))) return {};
+  if (!previous) return {};
+  const before = planSnapshot(previous);
+  if (planKey(before) === planKey(planSnapshot(next))) return {};
   const { planSince, history = [] } = previous.data;
   if (planSince && today <= planSince) return {};
-  const snapshot = Object.fromEntries(Object.entries(planSnapshot(previous)).filter(([, value]) => value !== undefined));
+  const snapshot = Object.fromEntries(Object.entries(before).filter(([, value]) => value !== undefined));
   return { planSince: today, history: [...history, { ...snapshot, from: planSince ?? '0001-01-01' }] };
 }
 
@@ -72,24 +81,49 @@ export function lastTaken(doses, medicineId, predicate = () => true) {
       || Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
 }
 
-export function injectionSide(doses, medicineId, excludeId) {
-  const recent = lastTaken(doses, medicineId, record => record.id !== excludeId && record.data.route === 'injection');
-  const last = recent && !uncertainStatus(recent.status) ? recent.data.injection?.side : undefined;
-  return { last, suggested: last ? (last === 'left' ? 'right' : 'left') : '' };
+function injectionPlacement(medicine, doses, excludeId) {
+  const { mode = 'alternate', area: configuredArea, startSide = 'left', sideSetAt } = medicine?.data.injectionSite ?? {};
+  const area = configuredArea?.trim() || undefined;
+  if (mode === 'same') return { mode, area, side: undefined, last: undefined };
+
+  const recent = lastTaken(doses, medicine?.id, record => record.id !== excludeId && record.data.route === 'injection'
+    && record.data.injection?.side && !uncertainStatus(record.status));
+  const last = recent?.data.injection.side;
+  let side = startSide;
+  if (recent && (!sideSetAt || Date.parse(recent.createdAt) > Date.parse(sideSetAt))) {
+    side = last === 'left' ? 'right' : 'left';
+  }
+  return { mode, area, side, last };
 }
 
-export function scheduledDose(medicine, slot, result, { takenDate, takenTime, side } = {}) {
+export function nextInjection(medicine, doses) {
+  const { mode, area, side } = injectionPlacement(medicine, doses);
+  return { mode, area, side };
+}
+
+export function injectionSide(medicine, doses, excludeId) {
+  const { mode, area, side, last } = injectionPlacement(medicine, doses, excludeId);
+  return { mode, area, last, suggested: side };
+}
+
+export function scheduledDose(medicine, slot, result, { takenDate, takenTime, side, site } = {}) {
   const { name, dose, route } = planOn(medicine, slot.date);
+  const injection = { ...(side && { side }), ...(site && { site }) };
   return {
     type: 'dose', date: slot.date, time: slot.time, status: 'reported',
     data: {
       medicineId: medicine.id, kind: 'scheduled', name, dose, route, result, notes: '',
       ...(result === 'taken' && { takenDate, takenTime }),
-      ...(route === 'injection' && result === 'taken' && side && { injection: { side } }),
+      ...(route === 'injection' && result === 'taken' && (side || site) && { injection }),
     },
   };
 }
 
-export function quickDose(medicine, slot, result, now, side) {
-  return scheduledDose(medicine, slot, result, { takenDate: localDate(now), takenTime: localTime(now), side });
+export function quickDose(medicine, slot, result, now, doses = []) {
+  const placement = planOn(medicine, slot.date).route === 'injection' && result === 'taken'
+    ? nextInjection(medicine, doses) : {};
+  return scheduledDose(medicine, slot, result, {
+    takenDate: localDate(now), takenTime: localTime(now), side: placement.side,
+    site: placement.mode === 'same' ? placement.area : undefined,
+  });
 }

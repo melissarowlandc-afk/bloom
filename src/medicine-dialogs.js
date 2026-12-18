@@ -1,5 +1,5 @@
 import { clockMilliseconds } from './dates.js';
-import { ROUTES } from './medicines.js';
+import { INJECTION_AREA_LIMIT, nextInjection, ROUTES } from './medicines.js';
 import { EntryValidationError } from './records.js';
 import { buttonRow, entryForm, entryMetadata, formColumns, numberInput, selectInput, textBox, timeInput } from './track-ui.js';
 import { button, dateInput, element, input, labelField } from './ui.js';
@@ -69,13 +69,62 @@ function scheduleFields(existing) {
   };
 }
 
-export function medicineDialog(modal, record, today, actions) {
+function injectionSiteFields(record, doses, route) {
+  const existing = record?.data.injectionSite;
+  const alternate = existing?.mode === 'same' ? { ...record, data: { ...record.data, injectionSite: undefined } } : record;
+  const suggested = nextInjection(alternate, doses).side;
+  const field = element('fieldset', 'form-group');
+  const mode = selectInput([['alternate', 'Alternate left and right'], ['same', 'Same place each time']], existing?.mode ?? 'alternate');
+  const area = input('text', existing?.area);
+  area.placeholder = 'e.g. Belly or Upper buttock';
+  area.maxLength = INJECTION_AREA_LIMIT;
+  const side = selectInput([['left', 'Left'], ['right', 'Right']], suggested);
+  const sideLabel = labelField('Next side', side);
+  const hint = element('p', 'entry-muted', 'Used until a dose is logged with a side');
+  hint.id = 'injection-next-side-hint';
+  side.setAttribute('aria-describedby', hint.id);
+
+  function update() {
+    field.hidden = route.value !== 'injection';
+    field.disabled = field.hidden;
+    const fixed = mode.value === 'same';
+    sideLabel.hidden = fixed;
+    side.disabled = fixed;
+    hint.hidden = fixed;
+  }
+  route.addEventListener('change', update);
+  mode.addEventListener('change', update);
+  update();
+  field.append(element('legend', '', 'Injection site'), labelField('Site rule', mode), labelField('Where (optional)', area), sideLabel, hint);
+
+  return {
+    field,
+    read(now) {
+      if (route.value !== 'injection') return undefined;
+      const site = { ...existing, mode: mode.value };
+      const where = area.value.trim();
+      if (where) site.area = where;
+      else delete site.area;
+      if (site.mode === 'alternate') {
+        site.startSide = side.value;
+        if (side.value !== suggested) site.sideSetAt = now.toISOString();
+      } else {
+        delete site.startSide;
+        delete site.sideSetAt;
+      }
+      return site;
+    },
+  };
+}
+
+export function medicineDialog(modal, record, today, doses, actions) {
   const data = record?.data;
   const name = input('text', data?.name);
   name.required = true;
   const dose = input('text', data?.dose);
   dose.required = true;
   const route = selectInput(Object.entries(ROUTES), data?.route ?? 'oral');
+  const injectionSite = injectionSiteFields(record, doses, route);
   const schedule = scheduleFields(data?.schedule);
   const start = dateInput(record?.date ?? today);
   const last = dateInput(data?.lastDay);
@@ -98,14 +147,15 @@ export function medicineDialog(modal, record, today, actions) {
   const metadata = entryMetadata(record);
   entryForm(modal, {
     title: record ? 'Edit medicine' : 'Add a medicine', previous: record,
-    formFields: [labelField('Name', name), labelField('Dose as written', dose), labelField('How taken', route), schedule.field,
+    formFields: [labelField('Name', name), labelField('Dose as written', dose), labelField('How taken', route), injectionSite.field, schedule.field,
       formColumns(labelField('Start date', start), labelField('Last day (optional)', last)), checkLabel,
       formColumns(labelField('Prescribed or over the counter', supply), labelField('Medicine list', state)),
       labelField('Notes', notes), metadata.field],
     commit: () => {
       if (!name.value.trim() || !dose.value.trim()) throw new EntryValidationError('Enter the medicine name and dose.');
       return actions.save(record, { type: 'medicine', date: start.value, ...metadata.read(),
-        data: { name: name.value.trim(), dose: dose.value, route: route.value, schedule: schedule.read(),
+        data: { name: name.value.trim(), dose: dose.value, route: route.value,
+          injectionSite: injectionSite.read(actions.now()), schedule: schedule.read(),
           lastDay: last.value || undefined, lastDayConfirmed: Boolean(last.value && confirmed.checked),
           state: state.value, supply: supply.value, notes: notes.value } });
     },

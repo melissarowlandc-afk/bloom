@@ -1,6 +1,6 @@
 import { DEFAULT_SYMPTOMS, MOODS } from './checkins.js';
 import { clockMilliseconds, isCalendarDate, isTimestamp } from './dates.js';
-import { doseSlot, REACTIONS, ROUTES } from './medicines.js';
+import { doseSlot, INJECTION_AREA_LIMIT, REACTIONS, ROUTES } from './medicines.js';
 import { typedComparator } from './results.js';
 import { STATUSES } from './status.js';
 
@@ -66,9 +66,17 @@ function plan(data, startDate) {
     && optional(data, 'lastDay', value => isCalendarDate(value) && value >= startDate);
 }
 
+function injectionSite(value) {
+  return isObject(value) && member('alternate', 'same')(value.mode)
+    && optional(value, 'area', area => string(area) && area.length <= INJECTION_AREA_LIMIT)
+    && optional(value, 'startSide', side => value.mode === 'alternate' && member('left', 'right')(side))
+    && optional(value, 'sideSetAt', timestamp => value.mode === 'alternate' && isTimestamp(timestamp));
+}
+
 function medicine(data, record) {
   const { history, planSince } = data;
   return plan(data, record.date) && member('prescribed', 'otc')(data.supply) && optionalText(data, 'notes')
+    && optional(data, 'injectionSite', value => data.route === 'injection' && injectionSite(value))
     && optional(data, 'lastDayConfirmed', value => boolean(value) && (!value || Boolean(data.lastDay)))
     && (history === undefined && planSince === undefined || isCalendarDate(planSince) && Array.isArray(history)
       && history.length > 0 && history.every((item, index) => isObject(item) && isCalendarDate(item.from)

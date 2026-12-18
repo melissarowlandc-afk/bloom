@@ -7,7 +7,7 @@ import { contactDialog, contactsDialog, symptomDialog, symptomPreferencesDialog 
 import { saveError } from './track-ui.js';
 import { confirmAction } from './ui.js';
 
-export function trackActions({ modal, now, state, store, finish, refresh, notify }) {
+export function trackActions({ modal, now, state, store, finish, finishQuickDose, refresh, notify }) {
   const view = { segment: 'symptoms', resultFilter: 'all', labSeriesKey: null,
     symptomId: 'tired', checkinDate: null, medicineDate: null };
   const today = () => localDate(now());
@@ -85,7 +85,10 @@ export function trackActions({ modal, now, state, store, finish, refresh, notify
   function openDoseDetails(record) {
     doseDetailsDialog(modal, record, {
       files,
-      edit: () => withLatest(record, (latestRecord, latest) => doseDialog(modal, latestRecord, null, savedDoses(latest), editor)),
+      edit: () => withLatest(record, (latestRecord, latest) => {
+        const medicine = latest.records.find(entry => entry.id === latestRecord.data.medicineId && entry.type === 'medicine');
+        doseDialog(modal, latestRecord, medicine, savedDoses(latest), editor);
+      }),
       undo: () => editor.remove(record),
       skip: () => editor.save(record, { data: { result: 'skipped', takenDate: undefined, takenTime: undefined } }),
     });
@@ -151,9 +154,14 @@ export function trackActions({ modal, now, state, store, finish, refresh, notify
     }),
     contacts: openContacts,
     symptom: (previous, date) => withLatest(previous, record => symptomDialog(modal, record, date ?? today(), editor)),
-    medicine: previous => withLatest(previous, record => medicineDialog(modal, record, today(), editor)),
+    medicine: previous => withLatest(previous, (record, latest) => medicineDialog(modal, record, today(), savedDoses(latest), editor)),
     movePast: record => editor.save(record, { type: 'medicine', date: record.date, data: { state: 'past' } }),
-    quickDose: (medicine, slot, result, side) => editor.save(null, quickDose(medicine, slot, result, now(), side), { medicine }),
+    async quickDose(slot, doses) {
+      const { medicine } = slot;
+      const time = now();
+      const saved = await store().saveRecord(null, quickDose(medicine, slot, 'taken', time, doses), time, { medicine });
+      await finishQuickDose(saved);
+    },
     openDose,
     logAsNeeded,
     addResult: () => resultPicker(modal, () => openScan(), () => openLab()),

@@ -8,7 +8,7 @@ import { todayMedicines } from './medicine-screen.js';
 import { statusLine } from './track-ui.js';
 import { button, dateInput, element, feedback, input, labelField, runAction, submitButton } from './ui.js';
 
-export const APP_VERSION = '0.3.1';
+export const APP_VERSION = '0.4.0';
 
 function title(text) {
   const heading = element('h1', '', text);

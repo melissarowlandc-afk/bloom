@@ -1,6 +1,6 @@
 import { icon } from './art.js';
 import { daysBetween, formatShortDate, formatTime, localDate, shiftDate } from './dates.js';
-import { asNeededOn, dosesOn, injectionSide } from './medicines.js';
+import { asNeededOn, doseSlot, dosesOn, nextInjection } from './medicines.js';
 import { compactRowButton, dateStepper, saveError, statusLine, titleCase, trackCard } from './track-ui.js';
 import { button, element, feedback, runAction } from './ui.js';
 
@@ -15,29 +15,31 @@ function doseRow(slot, doses, actions, historical = false) {
   const { record, plan, medicine, time } = slot;
   const data = record?.data ?? plan;
   const scheduled = data.kind !== 'asNeeded';
-  const injection = data.route === 'injection';
-  const suggested = !record && !historical && injection ? injectionSide(doses, medicine.id).suggested : '';
+  const placement = !record && data.route === 'injection' ? nextInjection(medicine, doses) : {};
+  const side = record ? data.injection?.side : placement.side;
+  const site = record ? data.injection?.site : placement.mode === 'same' ? placement.area : undefined;
+  const place = side ? titleCase(side) : site;
+  const title = place ? `${data.name} · ${place}` : data.name;
   let timing = formatTime(time);
   if (record) timing = data.result === 'taken' ? `Taken ${formatTime(data.takenTime)}` : 'Skipped';
   else if (historical) timing += ' · Not recorded';
-  else if (suggested) timing += ` · ${titleCase(suggested)} side next`;
   const row = element('li', 'compact-dose');
   const error = feedback();
   const detail = `${data.dose} · ${timing}`;
   const open = () => actions.openDose(slot);
-  row.append(compactRowButton(data.name, detail, open, statusLine(record ?? plan, { hidePlanned: scheduled, showSource: false })));
+  row.append(compactRowButton(title, detail, open, statusLine(record ?? plan, { hidePlanned: scheduled, showSource: false })));
   if (!record && historical) {
     const add = button('Add to log', 'secondary add-to-log', open);
     add.setAttribute('aria-label', `Add to log: ${data.name}, ${formatTime(time)}`);
     row.append(add);
   } else {
-    const check = button('', `dose-check${record ? ` ${data.result}` : ''}`, () => {
-      if (record || injection && !suggested) return open();
-      return runAction(row, error, () => actions.quickDose(medicine, slot, 'taken', suggested), saveError('Bloom couldn’t record this dose.'));
-    }, icon(data.result === 'skipped' ? 'minus' : 'check'));
-    const label = record ? `View dose for ${data.name}`
-      : injection && !suggested ? `Choose injection side for ${data.name}` : `Mark ${data.name} taken`;
-    check.setAttribute('aria-label', `${label}, ${timing}`);
+    const markTaken = () => runAction(row, error, () => actions.quickDose(slot, doses), saveError('Bloom couldn’t record this dose.'));
+    const check = button('', `dose-check${record ? ` ${data.result}` : ''}`, record ? undefined : markTaken,
+      icon(data.result === 'skipped' ? 'minus' : 'check'));
+    const label = record ? data.name : `Mark ${data.name} taken`;
+    check.setAttribute('aria-label', [label, side ? `${side} side` : site, timing].filter(Boolean).join(', '));
+    if (record) check.setAttribute('aria-disabled', 'true');
+    if (!historical) check.dataset.doseSlot = doseSlot(medicine.id, slot.date, time);
     row.append(check);
   }
   row.append(error);
@@ -108,8 +110,9 @@ export function medicineScreen(state, now, view, actions) {
   const past = plans.filter(plan => plan.data.state === 'past');
   const day = view.medicineDate && view.medicineDate <= date ? view.medicineDate : shiftDate(date, -1) ?? date;
   const history = dosesOn(plans, doses, day);
+  const dosesThroughDay = day < date ? doses.filter(dose => dose.data.takenDate <= day) : doses;
   const historyList = element('ul', 'compact-list');
-  historyList.append(...history.map(slot => doseRow(slot, doses, actions, true)));
+  historyList.append(...history.map(slot => doseRow(slot, dosesThroughDay, actions, true)));
   const historyBody = history.length ? historyList : element('p', 'entry-muted', 'No doses on this day.');
   return [button('Add a medicine', 'primary', () => actions.medicine()), ...todayMedicines(state.records, date, actions, true),
     planList('Active medicines', active, actions), ...(past.length ? [planList('Past medicines', past, actions)] : []),

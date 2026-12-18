@@ -5,8 +5,10 @@ import { clockMilliseconds, greeting, localClockMilliseconds, localDate } from '
 import { appointmentDialog, dueDateDialog, eraseDialog } from './entry-dialogs.js';
 import { historyScreen, noteDialog } from './history-screen.js';
 import { historyQueryAfterSave, isHistoryNote } from './history.js';
+import { doseSlot } from './medicines.js';
 import { enableOffline } from './offline.js';
-import { placeholder, plan, settings, storageProblem, today, welcome } from './screens.js';
+import { safeScreen } from './safe-screen.js';
+import { plan, settings, storageProblem, today, welcome } from './screens.js';
 import { sproutScreen } from './sprout-screen.js';
 import { openBloomStore, requestPersistentStorage } from './store.js';
 import { trackActions } from './track-actions.js';
@@ -18,6 +20,9 @@ const tabs = document.querySelector('#tabs');
 const notice = document.querySelector('#notice');
 const dialog = document.querySelector('#modal');
 const modal = dialogController(dialog, focusHeading);
+const doseAnnouncement = element('p', 'visually-hidden');
+doseAnnouncement.setAttribute('role', 'status');
+document.body.append(doseAnnouncement);
 
 const override = location.hostname === 'localhost' ? new URLSearchParams(location.search).get('now') : null;
 const fixedTime = override ? Date.parse(override) : NaN;
@@ -27,6 +32,7 @@ let store;
 let state;
 let screen = 'loading';
 let historyQuery = '';
+const safeFilters = { query: '', category: 'All' };
 let lastClock;
 let nextTime = Infinity;
 let noticeTimer;
@@ -44,10 +50,10 @@ function focusHeading() {
 
 async function navigate(destination) {
   await actions.track.waitForCheckin();
-  if (await sync(destination, true)) focusHeading();
+  if (await sync(destination, { resetScroll: true })) focusHeading();
 }
 
-async function sync(preferred = screen, reset = false) {
+async function sync(preferred = screen, { resetScroll = false, preserveScroll = false } = {}) {
   const revision = ++syncRevision;
   try {
     const latest = await store.snapshot();
@@ -59,17 +65,28 @@ async function sync(preferred = screen, reset = false) {
     if (revision !== syncRevision) return false;
     screen = 'error';
   }
-  render(reset);
+  const scrollTop = preserveScroll ? main.scrollTop : undefined;
+  render(resetScroll);
+  if (scrollTop !== undefined) main.scrollTop = scrollTop;
   return true;
 }
 
 async function finish(message, destination = screen, afterRender) {
-  await sync(destination, destination !== screen);
+  await sync(destination, { resetScroll: destination !== screen });
   const returnFocus = afterRender?.();
   if (dialog.open) modal.close({ returnFocus });
   else if (returnFocus) returnFocus.focus();
   else focusHeading();
   if (message) notify(message);
+}
+
+async function finishQuickDose({ data, date, time }) {
+  if (await sync(screen, { preserveScroll: true }) && !dialog.open) {
+    const key = doseSlot(data.medicineId, date, time);
+    const check = Array.from(main.querySelectorAll('[data-dose-slot]')).find(control => control.dataset.doseSlot === key);
+    check?.focus({ preventScroll: true });
+  }
+  doseAnnouncement.textContent = `${data.name} recorded`;
 }
 
 async function setDueDate(dueDate) {
@@ -78,7 +95,7 @@ async function setDueDate(dueDate) {
 }
 
 const actions = {
-  track: trackActions({ modal, now, state: () => state, store: () => store, finish, notify,
+  track: trackActions({ modal, now, state: () => state, store: () => store, finish, finishQuickDose, notify,
     async refresh(selector, focus = true) {
       if (!await sync() || !focus) return;
       const control = selector && (main.querySelector(selector) ?? main.querySelector('[data-step="date"]'));
@@ -210,12 +227,12 @@ function render(resetScroll = false) {
     content = settings(state, time, actions);
   } else if (screen === 'track') {
     content = track(state, time, actions.track.view, actions.track);
+  } else if (screen === 'safe') {
+    content = safeScreen(safeFilters);
   } else if (screen === 'welcome') {
     content = [welcome(actions)];
-  } else if (screen === 'error') {
-    content = storageProblem(start);
   } else {
-    content = placeholder('Safe?');
+    content = storageProblem(start);
   }
 
   main.dataset.screen = screen;
@@ -243,7 +260,7 @@ async function start() {
       store = undefined;
     }
     store ??= await openBloomStore();
-    await sync('today', true);
+    await sync('today', { resetScroll: true });
   } catch {
     screen = 'error';
     render(true);

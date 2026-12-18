@@ -41,12 +41,15 @@ export function scheduledDoseDialog(modal, slot, doses, actions) {
   const actual = takenFields(now, null, slot);
   const localDay = localDate(now);
   const prior = slot.date < localDay ? doses.filter(dose => dose.data.takenDate <= slot.date) : doses;
-  const sides = injectionSide(prior, medicine.id);
-  const side = plan.route === 'injection' ? selectInput(SIDE_CHOICES, sides.suggested) : null;
+  const placement = plan.route === 'injection' ? injectionSide(medicine, prior) : null;
+  const side = placement?.mode === 'alternate' ? selectInput(SIDE_CHOICES, placement.suggested) : null;
+  const site = placement?.mode === 'same' ? input('text', placement.area) : null;
   const metadata = entryMetadata();
 
   function save(result) {
-    const fields = scheduledDose(medicine, slot, result, { takenDate: actual.day.value, takenTime: actual.time.value, side: side?.value });
+    const fields = scheduledDose(medicine, slot, result, {
+      takenDate: actual.day.value, takenTime: actual.time.value, side: side?.value, site: site?.value,
+    });
     return actions.save(null, { ...fields, ...metadata.read() }, { medicine });
   }
 
@@ -54,7 +57,8 @@ export function scheduledDoseDialog(modal, slot, doses, actions) {
     title: plan.name,
     formFields: [element('p', 'dose-description entry-notes', plan.dose),
       element('p', 'entry-muted', `Scheduled ${entryDate(slot)}`), statusLine(plan, { hidePlanned: true }),
-      ...(side ? [element('p', 'entry-muted', `Last time: ${sides.last ?? 'Not recorded'}`), labelField('Injection side', side)] : []),
+      ...(side ? [element('p', 'entry-muted', `Last time: ${placement.last ?? 'Not recorded'}`), labelField('Injection side', side)] : []),
+      ...(site ? [labelField('Site', site)] : []),
       actual.field, metadata.field],
     commit: () => save('taken'), label: 'Taken', alternate: { label: 'Skipped', commit: () => save('skipped') },
   });
@@ -62,6 +66,7 @@ export function scheduledDoseDialog(modal, slot, doses, actions) {
 
 export function doseDetailsDialog(modal, record, actions) {
   const { name, dose, route, result, kind, takenDate, takenTime, notes, injection } = record.data;
+  const { side, site } = injection ?? {};
   const panel = element('div', 'form-stack');
   const show = () => modal.show(name, panel);
   const error = feedback();
@@ -69,15 +74,18 @@ export function doseDetailsDialog(modal, record, actions) {
     element('p', 'entry-muted', kind === 'scheduled' ? `Scheduled ${entryDate(record)}` : 'As needed'),
     statusLine(record, { hidePlanned: kind === 'scheduled' }),
     element('p', '', result === 'taken' ? `Taken ${formatDate(takenDate)} · ${formatTime(takenTime)}` : 'Skipped'));
-  if (route === 'injection') panel.append(element('p', '', `Side: ${injection?.side ? titleCase(injection.side) : 'Not recorded'}`));
+  if (route === 'injection') {
+    const place = side ? `Side: ${titleCase(side)}` : site ? `Site: ${site}` : 'Injection site not recorded';
+    panel.append(element('p', 'entry-notes', place));
+  }
   if (notes) panel.append(element('p', 'entry-notes', notes));
   if (injection) {
     const observations = REACTIONS.filter(key => Object.hasOwn(injection.reactions ?? {}, key))
       .map(key => `${titleCase(key)} ${injection.reactions[key]}`);
-    if (injection.site || injection.notes || observations.length || injection.photoId) {
+    if ((site && side) || injection.notes || observations.length || injection.photoId) {
       const details = element('details', 'history-details');
       details.append(element('summary', '', 'Injection details'));
-      if (injection.site) details.append(element('p', 'entry-notes', injection.site));
+      if (site && side) details.append(element('p', 'entry-notes', site));
       if (observations.length) details.append(element('p', 'entry-muted', observations.join(' · ')));
       if (injection.notes) details.append(element('p', 'entry-notes', injection.notes));
       if (injection.photoId) details.append(photoGallery([injection.photoId], actions.files, show));
@@ -93,11 +101,11 @@ export function doseDetailsDialog(modal, record, actions) {
   show();
 }
 
-function injectionFields(previous, sides, files) {
+function injectionFields(previous, placement, files) {
   const field = element('fieldset', 'form-group');
   const injection = previous?.data.injection;
-  const side = selectInput(SIDE_CHOICES, previous ? injection?.side ?? '' : sides.suggested);
-  const site = input('text', injection?.site);
+  const side = placement.mode === 'alternate' ? selectInput(SIDE_CHOICES, injection?.side ?? placement.suggested) : null;
+  const site = input('text', injection?.site ?? (placement.mode === 'same' ? placement.area : undefined));
   const notes = textBox(injection?.notes);
   const photo = photoFields(injection?.photoId ? [injection.photoId] : [], { files });
   const reactions = REACTIONS.map(key => {
@@ -105,8 +113,12 @@ function injectionFields(previous, sides, files) {
     const control = selectInput(choices, String(injection?.reactions?.[key] ?? ''));
     return { key, control, label: labelField(titleCase(key), control) };
   });
-  field.append(element('legend', '', 'Injection details'), element('p', 'entry-muted', `Last time: ${sides.last ?? 'Not recorded'}`),
-    formColumns(labelField('Injection side', side), labelField('Site', site)),
+  const siteLabel = labelField('Site', site);
+  field.append(element('legend', '', 'Injection details'));
+  if (side) field.append(element('p', 'entry-muted', `Last time: ${placement.last ?? 'Not recorded'}`),
+    formColumns(labelField('Injection side', side), siteLabel));
+  else field.append(siteLabel);
+  field.append(
     element('p', 'entry-muted', 'Reaction strength (0 to 3)'), formColumns(...reactions.map(item => item.label)),
     labelField('Reaction notes', notes), photo.field);
   return {
@@ -119,8 +131,10 @@ function injectionFields(previous, sides, files) {
       }
       const { ids, photos } = await photo.read();
       const entry = { ...injection, site: site.value, notes: notes.value, reactions: values };
-      if (side.value) entry.side = side.value;
-      else delete entry.side;
+      if (side) {
+        if (side.value) entry.side = side.value;
+        else delete entry.side;
+      }
       if (ids.length) entry.photoId = ids[0];
       else delete entry.photoId;
       return { injection: entry, photos };
@@ -135,8 +149,9 @@ export function doseDialog(modal, record, medicine, doses, actions) {
   const result = selectInput([['taken', 'Taken'], ['skipped', 'Skipped']], record?.data.result ?? 'taken');
   const notes = textBox(record?.data.notes);
   const metadata = entryMetadata(record);
-  const sides = injectionSide(doses, record?.data.medicineId ?? medicine?.id, record?.id);
-  const injection = data.route === 'injection' ? injectionFields(record, sides, actions.files) : null;
+  const placement = data.route === 'injection'
+    ? injectionSide(medicine ?? { id: data.medicineId, data: {} }, doses, record?.id) : null;
+  const injection = placement && injectionFields(record, placement, actions.files);
   const recent = !record ? lastTaken(doses, medicine.id) : null;
   function updateResult() {
     actual.field.hidden = !prn && result.value === 'skipped';
@@ -145,7 +160,7 @@ export function doseDialog(modal, record, medicine, doses, actions) {
   }
   result.addEventListener('change', () => {
     updateResult();
-    if (result.value === 'taken' && injection && !injection.side.value) injection.side.value = sides.suggested;
+    if (result.value === 'taken' && injection?.side && !injection.side.value) injection.side.value = placement.suggested;
   });
   updateResult();
   const description = element('p', 'dose-description');
