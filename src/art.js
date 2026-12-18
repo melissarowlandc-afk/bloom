@@ -53,6 +53,33 @@ export function icon(name) {
   return svg('0 0 24 24', 'icon', icons[name]);
 }
 
+export function kickCardArt() {
+  return svg('0 0 52 52', 'kick-card-art', `
+    <circle cx="26" cy="26" r="25" fill="#eee0f4"/>
+    <path d="M26 29c-1 5-2 10-1 16" fill="none" stroke="#718056" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M25 41c-6 1-11-2-12-7 6-1 10 2 12 7Zm0 0c1-5 5-8 10-8-1 5-5 8-10 8Z" fill="#b4bf92" stroke="#718056" stroke-width="1.2"/>
+    <path d="M25 12c3-6 10-4 10 3 7-1 10 6 4 10 3 6-2 11-8 7-3 6-10 6-12 0-7 3-12-3-8-8-5-4-2-11 5-10 0-6 7-8 9-2Z" fill="#fff3db" stroke="#a378aa" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M25 27c-2-2-6-4-6-7 0-3 4-4 6-1 2-3 6-2 6 1 0 3-4 6-6 7Z" fill="#b8719a" stroke="#864969" stroke-width="1.1" stroke-linejoin="round"/>
+  `);
+}
+
+export function kickFlower(count, finished = false) {
+  const petals = Array.from({ length: 10 }, (_, index) => {
+    const filled = index < count;
+    return `<g transform="rotate(${index * 36} 110 110)">
+      <path d="M110 61c-11-6-22-19-22-33 0-13 10-21 22-21s22 8 22 21c0 14-11 27-22 33Z" fill="${filled ? '#573073' : 'none'}" stroke="#573073" stroke-width="2" stroke-linejoin="round"/>
+      ${filled ? '<path d="M110 49c-4-6-7-13-7-21" fill="none" stroke="#bc9bcd" stroke-width="1.5" stroke-linecap="round"/>' : ''}
+    </g>`;
+  });
+  const check = '<path d="m89 110 14 14 28-28" fill="none" stroke="#573073" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+  return svg('0 0 220 220', 'kick-flower-art', `
+    <circle cx="110" cy="110" r="109" fill="#f3e8f6" stroke="#d8c5e3" stroke-width="1.5"/>
+    ${petals.join('')}
+    <circle cx="110" cy="110" r="51" fill="#fff9f0" stroke="#cbb2d8" stroke-width="1.5"/>
+    ${finished ? check : ''}
+  `);
+}
+
 export function photoReminderArt() {
   return svg('0 0 64 60', 'bump-reminder-art', `
     <path d="M4 34C3 20 15 11 30 10c17-1 29 8 29 23 0 13-9 21-26 22C16 55 5 48 4 34Z" fill="#efe2f3"/>

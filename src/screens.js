@@ -1,17 +1,19 @@
-import { comparisonArt, daisy, flowers, icon, photoReminderArt, progressRing, sprout } from './art.js';
+import { comparisonArt, daisy, flowers, icon, kickCardArt, photoReminderArt, progressRing, sprout } from './art.js';
 import { backupReminderDue } from './backup.js';
 import { bumpReminderDue } from './bump.js';
 import { CHECKLISTS } from './checklist-data.js';
 import { checklistView } from './checklists.js';
 import { comparisonText, sizeComparison } from './compare.js';
 import { countdown, daysBetween, formatDate, formatFullDate, formatGestation, formatTime, gestationalDays,
-  greeting, localDate, trimester } from './dates.js';
+  greeting, localDate, shiftDate, trimester } from './dates.js';
+import { formatKickDate, formatKickDuration, formatMovements, kickCard, kickSummary } from './kicks.js';
+import { KICK_TARGET } from './records.js';
 import { dailyGrowth, estimateCaption, estimateSize, formatGrowth, formatLength, formatSac, formatWeight } from './size.js';
 import { todayMedicines } from './medicine-screen.js';
 import { statusLine } from './track-ui.js';
 import { button, dateInput, element, feedback, input, labelField, runAction, submitButton } from './ui.js';
 
-export const APP_VERSION = '0.6.0';
+export const APP_VERSION = '0.7.0';
 
 function title(text) {
   const heading = element('h1', '', text);
@@ -70,7 +72,7 @@ function todayHeader(now, settings, openSettings) {
   const intro = element('div', 'greeting');
   intro.append(element('p', 'today-date', formatFullDate(date)), title(greeting(now)));
   info.append(intro);
-  if (!settings.quietHome) {
+  if (settings.dueDate && !settings.quietHome) {
     const age = gestationalDays(settings.dueDate, date);
     const details = element('div', 'gestation');
     details.append(element('p', 'weeks', formatGestation(age)), element('p', '', trimester(age)),
@@ -169,13 +171,39 @@ function bumpReminder(week, actions) {
   return card;
 }
 
+function todayKicks({ kind, record }, now, actions) {
+  const card = element('section', 'card kick-card');
+  const header = element('div', 'kick-card-header');
+  const copy = element('div');
+  const error = feedback();
+  let message = 'Time how long 10 movements take.';
+  if (kind === 'last') {
+    const { count, elapsedMs } = kickSummary(record, now);
+    const today = localDate(now);
+    const day = record.date === today ? 'Today' : record.date === shiftDate(today, -1) ? 'Yesterday' : formatKickDate(record.date);
+    message = `Last count: ${formatMovements(count)} in ${formatKickDuration(elapsedMs)} · ${day}, ${formatTime(record.time)}`;
+  } else if (kind === 'inProgress') {
+    message = `Counting now · ${record.data.taps.length} of ${KICK_TARGET} · started ${formatTime(record.time)}`;
+  }
+  const continuing = kind === 'inProgress';
+  copy.append(element('h2', '', 'Count kicks'), element('p', 'kick-caption', message));
+  header.append(kickCardArt(), copy);
+  card.append(header, button(continuing ? 'Continue' : 'Start a count', 'primary', () => runAction(card, error,
+    continuing ? actions.resume : actions.start, 'Bloom couldn’t open the kick count. Please try again.')), error);
+  return card;
+}
+
 export function today(state, now, upcoming, actions) {
   const content = element('div', 'today-stack');
   const date = localDate(now);
-  if (!state.settings.quietHome) content.append(sizeHero(state.settings, state.records, date, actions.sprout));
+  if (state.settings.dueDate && !state.settings.quietHome) {
+    content.append(sizeHero(state.settings, state.records, date, actions.sprout));
+  }
   if (bumpReminderDue(state.records, state.settings, date)) {
     content.append(bumpReminder(Math.floor(gestationalDays(state.settings.dueDate, date) / 7), actions.bump));
   }
+  const kicks = kickCard(state.records, state.settings, now);
+  if (kicks.kind !== 'hidden') content.append(todayKicks(kicks, now, actions.kicks));
   const [medicines, lastDays] = todayMedicines(state.records, date, actions.track);
   if (medicines) content.append(medicines);
   content.append(nextAppointment(upcoming[0], actions.appointment));

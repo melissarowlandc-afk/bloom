@@ -9,12 +9,16 @@ import { clockMilliseconds, gestationalDays, greeting, localClockMilliseconds, l
 import { appointmentDialog, dueDateDialog, eraseDialog } from './entry-dialogs.js';
 import { historyScreen, noteDialog } from './history-screen.js';
 import { historyQueryAfterSave, isHistoryNote } from './history.js';
+import { kickDetailsDialog } from './kick-dialogs.js';
+import { kickScreen } from './kick-screen.js';
+import { startCount } from './kicks.js';
 import { doseSlot } from './medicines.js';
 import { enableOffline } from './offline.js';
+import { isKickInProgress } from './records.js';
 import { safeScreen } from './safe-screen.js';
 import { plan, settings, storageProblem, today, welcome } from './screens.js';
 import { sproutScreen } from './sprout-screen.js';
-import { openBloomStore, requestPersistentStorage } from './store.js';
+import { EntryChangedError, openBloomStore, requestPersistentStorage } from './store.js';
 import { trackActions } from './track-actions.js';
 import { track } from './track.js';
 import { dialogController, element, showFeedback } from './ui.js';
@@ -38,11 +42,13 @@ let screen = 'loading';
 let historyQuery = '';
 const checklistSelection = { list: 'safe', hiddenOpen: false };
 const safeFilters = { query: '', category: 'All' };
+const kickSelection = { resultId: null, showAll: false, sourcesOpen: false };
 let lastClock;
 let nextTime = Infinity;
 let noticeTimer;
 let syncRevision = 0;
 let bumpController;
+let kickController;
 
 function notify(message) {
   clearTimeout(noticeTimer);
@@ -56,7 +62,13 @@ function focusHeading() {
 
 async function navigate(destination) {
   await actions.track.waitForCheckin();
+  await kickController?.waitForSave?.();
   if (await sync(destination, { resetScroll: true })) focusHeading();
+}
+
+function displayedKick(records) {
+  return records.find(record => record.id === kickSelection.resultId && record.type === 'kicks')
+    ?? records.find(isKickInProgress);
 }
 
 async function sync(preferred = screen, { resetScroll = false, preserveScroll = false } = {}) {
@@ -66,7 +78,9 @@ async function sync(preferred = screen, { resetScroll = false, preserveScroll = 
     if (revision !== syncRevision) return false;
     state = latest;
     const ready = !['loading', 'welcome', 'error'].includes(preferred);
-    screen = state.settings.dueDate ? (ready ? preferred : 'today') : 'welcome';
+    const kickToday = preferred === 'today' && (['today', 'kicks'].includes(screen) || state.records.some(isKickInProgress));
+    if (preferred === 'kicks') screen = displayedKick(state.records) ? 'kicks' : 'today';
+    else screen = state.settings.dueDate || kickToday ? (ready ? preferred : 'today') : 'welcome';
   } catch {
     if (revision !== syncRevision) return false;
     screen = 'error';
@@ -213,9 +227,69 @@ const bumpActions = {
   },
 };
 
+const kickActions = {
+  now,
+  back: () => navigate('today'),
+  resume() {
+    Object.assign(kickSelection, { resultId: null, showAll: false, sourcesOpen: false });
+    return navigate('kicks');
+  },
+  async start() {
+    const time = now();
+    const revision = syncRevision;
+    try {
+      await store.saveRecord(null, startCount(time), time);
+    } catch (cause) {
+      // Another window may have started a count since Today was rendered.
+      if (!(cause instanceof EntryChangedError)) throw cause;
+    }
+    if (revision === syncRevision) await kickActions.resume();
+  },
+  async save(previous, next, time) {
+    let saved;
+    try {
+      if (next) saved = await store.saveRecord(previous, next, time);
+      else await store.deleteRecord(previous, time);
+    } catch (cause) {
+      if (!(cause instanceof EntryChangedError)) throw cause;
+      if (screen === 'kicks' && await sync('kicks', { preserveScroll: true }) && !dialog.open) {
+        const flower = main.querySelector('.kick-flower-button');
+        if (flower) flower.focus({ preventScroll: true });
+        else focusHeading();
+        notify(cause.message);
+      }
+      return;
+    }
+    if (screen !== 'kicks') return;
+    if (!saved) {
+      if (await sync('today', { resetScroll: true })) focusHeading();
+    } else if (isKickInProgress(saved)) {
+      state.records = state.records.map(record => record.id === saved.id ? saved : record);
+    } else {
+      kickSelection.resultId = saved.id;
+      if (await sync('kicks', { preserveScroll: true }) && !dialog.open) {
+        (main.querySelector('.kick-result-card h2') ?? main.querySelector('h1')).focus({ preventScroll: true });
+      }
+    }
+    return saved;
+  },
+  announce(message) { quickAnnouncement.textContent = message; },
+  async details(record, row) {
+    await kickController?.waitForSave?.();
+    if (!row.isConnected || dialog.open) return;
+    row.focus({ preventScroll: true });
+    kickDetailsDialog(modal, record, async () => {
+      await store.deleteRecord(record, now());
+      if (kickSelection.resultId === record.id) kickSelection.resultId = null;
+      await finish('', 'kicks', () => main.querySelector('.kick-history-card h2'));
+    });
+  },
+};
+
 const actions = {
   bump: bumpActions,
   checklists: checklistActions,
+  kicks: kickActions,
   track: trackActions({ modal, now, state: () => state, store: () => store, finish, finishQuickDose, notify,
     async refresh(selector, focus = true) {
       if (!await sync() || !focus) return;
@@ -330,6 +404,7 @@ function clockKey(time) {
 function render(resetScroll = false) {
   bumpController?.abort();
   bumpController = undefined;
+  kickController = undefined;
   const time = now();
   const date = localDate(time);
   lastClock = clockKey(time);
@@ -349,6 +424,9 @@ function render(resetScroll = false) {
     content = sproutScreen(state, time);
   } else if (screen === 'history') {
     content = historyScreen(state.records, historyQuery, actions);
+  } else if (screen === 'kicks') {
+    kickController = kickScreen(displayedKick(state.records), state.records, time, kickSelection, actions.kicks);
+    content = kickController.content;
   } else if (screen === 'settings') {
     content = settings(state, time, actions);
   } else if (screen === 'track') {
@@ -366,7 +444,7 @@ function render(resetScroll = false) {
   main.replaceChildren(...content);
   if (resetScroll) main.scrollTop = 0;
   tabs.hidden = ['welcome', 'error'].includes(screen);
-  const activeTab = ['history', 'checklists'].includes(screen) ? 'plan' : screen;
+  const activeTab = screen === 'kicks' ? 'today' : ['history', 'checklists'].includes(screen) ? 'plan' : screen;
   for (const tab of tabs.querySelectorAll('button')) {
     if (tab.dataset.screen === activeTab) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
@@ -374,7 +452,12 @@ function render(resetScroll = false) {
 }
 
 function checkClock() {
-  if (document.hidden || dialog.open || !['today', 'plan', 'checklists', 'settings', 'track', 'sprout'].includes(screen)
+  if (document.hidden) return;
+  if (screen === 'kicks') {
+    kickController?.updateTimer?.(now());
+    return;
+  }
+  if (dialog.open || !['today', 'plan', 'checklists', 'settings', 'track', 'sprout'].includes(screen)
     || main.querySelector('[aria-busy="true"], [data-dirty="true"]')) return;
   const time = now();
   if (lastClock !== clockKey(time) || localClockMilliseconds(time) > nextTime) render();

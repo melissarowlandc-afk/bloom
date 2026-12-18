@@ -11,6 +11,7 @@ export const hasText = value => typeof value === 'string' && value.trim().length
 export const NOTE_TITLE_LIMIT = 120;
 export const NOTE_BODY_LIMIT = 10_000;
 export const CHECKLIST_TITLE_LIMIT = 80;
+export const KICK_TARGET = 10;
 const string = value => typeof value === 'string';
 const boolean = value => typeof value === 'boolean';
 const time = value => Number.isFinite(clockMilliseconds(value));
@@ -140,7 +141,26 @@ function checklist(data, record) {
     && Object.keys(data).every(member('list', 'title', 'done'));
 }
 
-const validators = { appointment, checkin, symptom, contact, medicine, dose, scan, lab, bump, note: validNote, checklist };
+export function isKickInProgress(record) {
+  return record.type === 'kicks' && !Object.hasOwn(record.data, 'endedAt');
+}
+
+function kicks(data, record) {
+  const { startedAt, taps, endedAt } = data;
+  if (record.status !== 'confirmed' || !time(record.time) || !isTimestamp(startedAt)
+    || !Array.isArray(taps) || taps.length > KICK_TARGET
+    || !Object.keys(data).every(member('startedAt', 'taps', 'endedAt'))) return false;
+
+  let previous = Date.parse(startedAt);
+  for (const tap of taps) {
+    if (!isTimestamp(tap) || Date.parse(tap) < previous) return false;
+    previous = Date.parse(tap);
+  }
+  if (isKickInProgress(record)) return taps.length < KICK_TARGET;
+  return isTimestamp(endedAt) && Date.parse(endedAt) >= previous;
+}
+
+const validators = { appointment, checkin, symptom, contact, medicine, dose, scan, lab, bump, note: validNote, checklist, kicks };
 
 export class EntryValidationError extends Error {}
 

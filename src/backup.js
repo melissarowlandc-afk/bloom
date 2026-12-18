@@ -1,5 +1,5 @@
 import { daysBetween, isCalendarDate, isTimestamp, localDate } from './dates.js';
-import { hasText, isObject, recordKey, validateRecord, validateRecordPhotos, validSymptomPreferences } from './records.js';
+import { hasText, isKickInProgress, isObject, recordKey, validateRecord, validateRecordPhotos, validSymptomPreferences } from './records.js';
 
 const FORMAT_VERSION = 1;
 const MIME = /^(?:[a-z0-9!#$%&'*+.^_`|~-]+\/[a-z0-9!#$%&'*+.^_`|~-]+(?:;[ -~]+)?)?$/i;
@@ -10,6 +10,10 @@ function requireValid(condition, message) {
 function validateIds(items, name) {
   const ids = new Set(items.map(item => item.id));
   requireValid(ids.size === items.length, `This backup contains duplicate ${name} IDs.`);
+}
+
+function validateKickCounts(records) {
+  requireValid(records.filter(isKickInProgress).length <= 1, 'There can only be one kick count in progress.');
 }
 
 function validateEntries(settings, records, files, today) {
@@ -24,6 +28,7 @@ function validateEntries(settings, records, files, today) {
     'The symptom list in this backup is invalid.');
   records.forEach(record => validateRecord(record, today));
   validateIds(records, 'entry');
+  validateKickCounts(records);
   const keys = records.map(recordKey).filter(Boolean);
   requireValid(new Set(keys).size === keys.length, 'This backup contains duplicate check-ins, scheduled doses or checklist items.');
   const byId = new Map(files.map(file => [file.id, file]));
@@ -118,6 +123,7 @@ export function mergeRecords(current, incoming) {
     byId.set(record.id, record);
     if (key) keyed.set(key, record);
   }
+  validateKickCounts([...byId.values()]);
   return byId;
 }
 

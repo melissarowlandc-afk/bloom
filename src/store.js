@@ -3,7 +3,8 @@ import { mergeAdditions, mergeRecords, mergeSettings } from './backup.js';
 import { bumpReminderDue } from './bump.js';
 import { clockMilliseconds, gestationalDays, localDate } from './dates.js';
 import { medicineHistory, planOn, scheduledTimes } from './medicines.js';
-import { entryPhotoIds, EntryValidationError, recordKey, recordPhotoIds, updateRecord, validateRecord, validateRecordPhotos } from './records.js';
+import { entryPhotoIds, EntryValidationError, isKickInProgress, recordKey, recordPhotoIds, updateRecord,
+  validateRecord, validateRecordPhotos } from './records.js';
 
 const DATABASE = 'bloom';
 const STORES = ['settings', 'records', 'files'];
@@ -99,6 +100,9 @@ export function validateNewDose(record, medicine, today) {
 }
 
 export function requireVacantSlot(existing, record) {
+  if (isKickInProgress(record) && existing.some(entry => entry.id !== record.id && isKickInProgress(entry))) {
+    throw new EntryChangedError('A kick count is already in progress.');
+  }
   const key = recordKey(record);
   if (key && existing.some(entry => entry.id !== record.id && recordKey(entry) === key)) {
     const label = record.type === 'dose' ? 'dose' : 'check-in';

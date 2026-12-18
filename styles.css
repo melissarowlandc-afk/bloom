@@ -162,6 +162,17 @@ button, input:not([type="checkbox"]), textarea, select { min-block-size: 44px; }
 .bump-reminder-actions .primary { padding-inline: .7rem; }
 .bump-reminder .feedback { grid-column: 2; }
 
+.kick-card { display: grid; gap: .5rem; padding: .65rem .8rem; }
+.kick-card-header {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: .6rem;
+}
+.kick-card-art { display: block; inline-size: 52px; block-size: 52px; }
+.kick-card-header .kick-caption { margin-block-start: .125rem; }
+.kick-caption { color: var(--muted); font-size: .875rem; }
+
 .next-card { padding: .85rem; background: var(--wash); }
 .next-card h2 { margin-block-end: .45rem; }
 .next-empty { display: flex; gap: .5rem; align-items: end; justify-content: space-between; }
@@ -204,6 +215,70 @@ button, input:not([type="checkbox"]), textarea, select { min-block-size: 44px; }
 }
 .scene-title { min-inline-size: 0; }
 .header-art { flex: 0 1 8.25rem; min-inline-size: 0; max-inline-size: 36%; height: auto; }
+.screen[data-screen="kicks"] { display: flex; flex-direction: column; }
+.screen[data-screen="kicks"] .scene-head { flex: none; }
+.kick-stack { display: flex; flex: 1 0 auto; flex-direction: column; gap: .65rem; padding-block-start: .65rem; }
+.kick-stack .quiet-action { min-inline-size: 44px; }
+.kick-count-card, .kick-result-card {
+  display: grid;
+  justify-items: center;
+  gap: .55rem;
+  padding: .8rem;
+  text-align: center;
+}
+.kick-flower-button {
+  display: grid;
+  inline-size: min(220px, 100%);
+  aspect-ratio: 1;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 3px 0 #6f408119;
+  touch-action: manipulation;
+}
+.kick-flower-button > * { grid-area: 1 / 1; }
+.kick-flower-art { display: block; inline-size: 100%; block-size: auto; }
+.kick-flower-count { display: grid; color: var(--plum); font-weight: 650; line-height: 1.1; }
+.kick-flower-count strong { font: 3rem/1.05 var(--heading); }
+.kick-timer { display: grid; gap: .12rem; }
+.kick-timer time { color: var(--plum); font: 2.45rem/1.1 var(--heading); font-variant-numeric: tabular-nums; }
+.kick-count-actions, .kick-result-actions { display: grid; inline-size: 100%; align-items: center; gap: .5rem; }
+.kick-count-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kick-result-actions { grid-template-columns: minmax(0, 1fr) auto; }
+.kick-result-actions .quiet-action { padding-inline: .3rem; }
+.kick-result-card .kick-flower-art { inline-size: 100px; }
+.kick-result-card h2 { text-wrap: balance; }
+.kick-history-card { padding: .65rem .8rem .3rem; }
+.kick-history-card > .kick-caption { margin-block: .35rem; }
+.kick-history-list { margin: .2rem 0 0; padding: 0; list-style: none; }
+.kick-history-list li + li { border-block-start: 1px solid #eadfec; }
+.kick-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, .72fr) auto minmax(0, 1.1fr);
+  align-items: center;
+  gap: .3rem;
+  inline-size: 100%;
+  padding: .35rem 0;
+  border: 0;
+  border-radius: .4rem;
+  background: transparent;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.kick-history-row:hover { background: #f3e8f6; }
+.kick-history-row > :first-child { text-align: start; }
+.kick-history-separator { color: var(--muted); }
+.kick-safety { margin-block-start: auto; padding: .65rem .8rem 0; background: #f6eaf5; }
+.kick-safety p + p { margin-block-start: .35rem; }
+.kick-sources { padding-block-end: .65rem; }
+.kick-sources a { display: flex; align-items: center; min-block-size: 44px; padding-block: .25rem; color: var(--plum); }
+.kick-details { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem .75rem; margin: 0; }
+.kick-details dt { font-weight: 650; }
+.kick-details dd { margin: 0; text-align: end; }
 .section-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem; }
 .appointment-group { display: grid; gap: .4rem; }
 .appointment-group h3 { padding-inline: .15rem; }
