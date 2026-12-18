@@ -1,6 +1,7 @@
 import { updateAppointment } from './appointments.js';
 import { mergeAdditions, mergeRecords, mergeSettings } from './backup.js';
-import { clockMilliseconds, localDate } from './dates.js';
+import { bumpReminderDue } from './bump.js';
+import { clockMilliseconds, gestationalDays, localDate } from './dates.js';
 import { medicineHistory, planOn, scheduledTimes } from './medicines.js';
 import { entryPhotoIds, EntryValidationError, recordKey, recordPhotoIds, updateRecord, validateRecord, validateRecordPhotos } from './records.js';
 
@@ -161,19 +162,22 @@ export async function openBloomStore() {
       }).then(result => result.file);
     },
 
-    saveRecord(previous, fields, now, { photos = [], medicine } = {}) {
+    saveRecord(previous, fields, now, { photos = [], medicine, reminderWeek } = {}) {
       return transaction(STORES, 'readwrite', (tx, read) => {
         const result = {};
         const records = tx.objectStore('records');
         const files = tx.objectStore('files');
+        const settings = tx.objectStore('settings');
         read(records.getAll(), existing => {
           const current = previous && existing.find(record => record.id === previous.id);
           if (previous) requireCurrent(current, previous);
           const record = updateRecord(current, current?.id ?? crypto.randomUUID(), fields, now);
           const today = localDate(now);
           if (record.type === 'medicine') Object.assign(record.data, medicineHistory(current, record, today));
-          if (record.type === 'checkin' && record.date > today) throw new EntryValidationError('Choose today or an earlier day.');
-          validateRecord(record);
+          if ((record.type === 'checkin' || record.type === 'bump') && record.date > today) {
+            throw new EntryValidationError('Choose today or an earlier day.');
+          }
+          validateRecord(record, today);
           if (!previous && record.type === 'dose') {
             if (!medicine || medicine.id !== record.data.medicineId) throw new EntryValidationError('The medicine for this dose is missing.');
             requireCurrent(existing.find(entry => entry.id === medicine.id), medicine);
@@ -188,9 +192,17 @@ export async function openBloomStore() {
             known.set(id, file);
             if (--pending === 0) validateRecordPhotos(record, known);
           });
-          if (current) removeUnusedPhotos(files, entryPhotoIds(current), [...existing.filter(entry => entry.id !== record.id), record]);
+          const remaining = [...existing.filter(entry => entry.id !== record.id), record];
+          if (current) removeUnusedPhotos(files, entryPhotoIds(current), remaining);
+          if (record.type === 'bump' && reminderWeek !== undefined) read(settings.get(VALUES), values => {
+            // A backdated photo added from Today also dismisses the reminder that opened the form.
+            if (bumpReminderDue(remaining, values ?? {}, today)
+              && Math.floor(gestationalDays(values.dueDate, today) / 7) === reminderWeek) {
+              settings.put({ ...values, bumpReminderSkippedWeek: reminderWeek }, VALUES);
+            }
+          });
           records.put(record);
-          markChanged(tx.objectStore('settings'), read, now);
+          markChanged(settings, read, now);
           result.record = record;
         });
         return result;

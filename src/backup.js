@@ -12,13 +12,17 @@ function validateIds(items, name) {
   requireValid(ids.size === items.length, `This backup contains duplicate ${name} IDs.`);
 }
 
-function validateEntries(settings, records, files) {
+function validateEntries(settings, records, files, today) {
   requireValid(!Object.hasOwn(settings, 'dueDate') || isCalendarDate(settings.dueDate), 'The due date in this backup is invalid.');
   requireValid(!Object.hasOwn(settings, 'quietHome') || typeof settings.quietHome === 'boolean',
     'The quiet home screen setting in this backup is invalid.');
+  const skippedWeek = settings.bumpReminderSkippedWeek;
+  requireValid(!Object.hasOwn(settings, 'bumpReminderSkippedWeek')
+    || (Number.isInteger(skippedWeek) && skippedWeek >= 0 && skippedWeek <= 45),
+    'The bump photo reminder setting in this backup is invalid.');
   requireValid(!Object.hasOwn(settings, 'symptoms') || validSymptomPreferences(settings.symptoms),
     'The symptom list in this backup is invalid.');
-  records.forEach(validateRecord);
+  records.forEach(record => validateRecord(record, today));
   validateIds(records, 'entry');
   const keys = records.map(recordKey).filter(Boolean);
   requireValid(new Set(keys).size === keys.length, 'This backup contains duplicate check-ins, scheduled doses or checklist items.');
@@ -47,7 +51,7 @@ async function toBase64(blob) {
 }
 
 export async function serializeBackup(snapshot, now) {
-  validateEntries(snapshot.settings, snapshot.records, snapshot.files);
+  validateEntries(snapshot.settings, snapshot.records, snapshot.files, localDate(now));
   const files = await Promise.all(snapshot.files.map(async file => ({ ...file, blob: await toBase64(file.blob) })));
   return JSON.stringify({
     app: 'bloom',
@@ -75,8 +79,8 @@ export function parseBackup(json) {
   requireValid(backup.formatVersion <= FORMAT_VERSION, 'This backup was made by a newer version of Bloom.');
   requireValid(backup.formatVersion === FORMAT_VERSION, 'This backup format version is unsupported.');
 
-  const { settings, records, files } = backup;
-  requireValid(isTimestamp(backup.exportedAt) && isObject(settings) && Array.isArray(records) && Array.isArray(files),
+  const { exportedAt, settings, records, files } = backup;
+  requireValid(isTimestamp(exportedAt) && isObject(settings) && Array.isArray(records) && Array.isArray(files),
     'This backup is missing valid settings, entries, files or an export date.');
   const decoded = files.map(file => {
     requireValid(isObject(file) && hasText(file.id) && hasText(file.name) && typeof file.mime === 'string'
@@ -84,7 +88,9 @@ export function parseBackup(json) {
     return { ...file, blob: new Blob([fromBase64(file.blob)], { type: file.mime }) };
   });
   validateIds(decoded, 'file');
-  validateEntries(settings, records, decoded);
+  // Exports store a UTC instant, so allow the latest local date possible at that instant.
+  const exportDay = new Date(Date.parse(exportedAt) + 14 * 3_600_000).toISOString();
+  validateEntries(settings, records, decoded, exportDay.startsWith('+') ? '9999-12-31' : exportDay.slice(0, 10));
   return { settings, records, files: decoded };
 }
 

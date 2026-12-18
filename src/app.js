@@ -1,6 +1,7 @@
 import { groupAppointments } from './appointments.js';
 import { icon } from './art.js';
 import { backupDialog, restoreDialog } from './backup-dialogs.js';
+import { bumpDialog } from './bump-dialogs.js';
 import { checklistDetailsDialog, ownItemDialog } from './checklist-dialogs.js';
 import { checklistScreen } from './checklist-screen.js';
 import { checklistView, hideRecord, ownItemRecord, showRecord, toggleRecord } from './checklists.js';
@@ -41,6 +42,7 @@ let lastClock;
 let nextTime = Infinity;
 let noticeTimer;
 let syncRevision = 0;
+let bumpController;
 
 function notify(message) {
   clearTimeout(noticeTimer);
@@ -161,7 +163,58 @@ async function setDueDate(dueDate) {
   await finish('Due date saved.', screen === 'welcome' ? 'today' : screen);
 }
 
+function headingAfterSize() {
+  const heading = main.querySelector('.size-card + section h2');
+  if (heading) heading.tabIndex = -1;
+  return heading;
+}
+
+const bumpActions = {
+  selectedId: null,
+  getFile: id => store.getFile(id),
+  async open(id, reminderWeek) {
+    const destination = screen;
+    let record;
+    if (id) {
+      try {
+        const latest = await store.snapshot();
+        if (screen !== 'track' || actions.track.view.segment !== 'photos' || dialog.open) return;
+        record = latest.records.find(entry => entry.id === id && entry.type === 'bump');
+      } catch {
+        notify('Bloom couldn’t read the latest entries. Please try again.');
+        return;
+      }
+      if (!record) {
+        if (await sync()) focusHeading();
+        notify('This entry was removed in another window.');
+        return;
+      }
+    }
+    bumpDialog(modal, record, localDate(now()), {
+      now,
+      async save(previous, fields, photos) {
+        const saved = await store.saveRecord(previous, fields, now(), { photos, reminderWeek });
+        bumpActions.selectedId = saved.id;
+        await finish('', destination, () => destination === 'today' ? headingAfterSize()
+          : main.querySelector(previous ? '.bump-note .bump-text-button' : '.bump-portrait'));
+        quickAnnouncement.textContent = 'Bump photo saved';
+      },
+      async remove(previous) {
+        await store.deleteRecord(previous, now());
+        await finish('Bump photo deleted.', destination, () => main.querySelector('.bump-add-button'));
+      },
+    });
+  },
+  async skip(week) {
+    await store.saveSettings({ bumpReminderSkippedWeek: week }, now());
+    if (screen === 'today' && await sync('today', { preserveScroll: true }) && !dialog.open) {
+      headingAfterSize()?.focus({ preventScroll: true });
+    }
+  },
+};
+
 const actions = {
+  bump: bumpActions,
   checklists: checklistActions,
   track: trackActions({ modal, now, state: () => state, store: () => store, finish, finishQuickDose, notify,
     async refresh(selector, focus = true) {
@@ -275,6 +328,8 @@ function clockKey(time) {
 }
 
 function render(resetScroll = false) {
+  bumpController?.abort();
+  bumpController = undefined;
   const time = now();
   const date = localDate(time);
   lastClock = clockKey(time);
@@ -297,7 +352,8 @@ function render(resetScroll = false) {
   } else if (screen === 'settings') {
     content = settings(state, time, actions);
   } else if (screen === 'track') {
-    content = track(state, time, actions.track.view, actions.track);
+    bumpController = new AbortController();
+    content = track(state, time, actions.track, actions.bump, bumpController.signal);
   } else if (screen === 'safe') {
     content = safeScreen(safeFilters);
   } else if (screen === 'welcome') {

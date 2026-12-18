@@ -32,6 +32,9 @@ const icons = {
   'safe-avoid': '<path d="M8.4 3.5h7.2l4.9 4.9v7.2l-4.9 4.9H8.4l-4.9-4.9V8.4ZM9 9l6 6m0-6-6 6"/>',
   left: '<path d="m14 5-7 7 7 7"/>',
   right: '<path d="m10 5 7 7-7 7"/>',
+  camera: '<path d="M5 7h3l1.5-2h5L16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  play: '<path d="M8 5v14l11-7Z" fill="currentColor"/>',
+  pause: '<path d="M9 6v12m6-12v12" stroke-width="2.5"/>',
   check: '<path d="m5 12 4.5 4.5L19 7"/>',
   minus: '<path d="M6 12h12"/>',
   heart: '<path d="M12 20s-8.5-5.3-8.5-10.2a4.6 4.6 0 0 1 8.5-2.4 4.6 4.6 0 0 1 8.5 2.4C20.5 14.7 12 20 12 20Z"/>',
@@ -48,6 +51,33 @@ const icons = {
 
 export function icon(name) {
   return svg('0 0 24 24', 'icon', icons[name]);
+}
+
+export function photoReminderArt() {
+  return svg('0 0 64 60', 'bump-reminder-art', `
+    <path d="M4 34C3 20 15 11 30 10c17-1 29 8 29 23 0 13-9 21-26 22C16 55 5 48 4 34Z" fill="#efe2f3"/>
+    <path d="M43 35c6-8 10-20 13-30m-6 19c-2-5-4-7-8-9" fill="none" stroke="#87946c" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M55 10c-2-4 0-7 3-9 2 3 0 7-3 9Zm-2 7c-4-1-6-4-5-7 4 1 6 4 5 7Zm0 0c2-4 5-6 9-5-1 4-5 6-9 5Zm-4 8c-4-1-7-4-7-8 4 1 7 4 7 8Zm1-1c2-4 5-5 9-4-2 4-5 5-9 4Z" fill="#a57eb8"/>
+    <path d="M13 25h6l3.5-6h10l3.5 6h7a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4V29a4 4 0 0 1 4-4Z" fill="#d8c1e4" stroke="#77568c" stroke-width="1.5"/>
+    <circle cx="28" cy="37" r="8" fill="#fff6eb" stroke="#77568c" stroke-width="1.5"/>
+    <circle cx="28" cy="37" r="4.2" fill="#ad90c0"/>
+    <path d="M39 30h3m-29 0h3" stroke="#77568c" stroke-width="1.5" stroke-linecap="round"/>
+  `);
+}
+
+export function bumpEmptyArt() {
+  return svg('0 0 180 158', 'bump-empty-art', `
+    <path d="M24 89C20 55 47 24 88 23c40-1 68 23 68 57 0 31-27 58-68 59-39 1-61-17-64-50Z" fill="#efe1ef"/>
+    <ellipse cx="94" cy="130" rx="46" ry="6" fill="#e2cfdf"/>
+    <rect x="51" y="36" width="72" height="86" rx="6" transform="rotate(-12 87 79)" fill="#f0dce8" stroke="#ae91b7"/>
+    <g transform="rotate(9 98 84)">
+      <rect x="61" y="40" width="74" height="88" rx="6" fill="#fff8ee" stroke="#ae91b7"/>
+      <rect x="68" y="47" width="60" height="61" rx="3" fill="#e6d6ec"/>
+      <path d="M98 98c0-10 1-18 6-29m-5 19c-8 0-13-4-15-10 7 0 13 4 15 10Zm1-7c3-8 9-11 15-11-2 7-7 11-15 11Z" fill="#a8b18a" stroke="#77865e" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M104 71c-3-4-2-9 2-12 3 4 2 9-2 12Z" fill="#b18ac6"/>
+    </g>
+    <path d="M35 47v12m-6-6h12m107 45v12m-6-6h12" stroke="#aa82bb" stroke-width="1.6" stroke-linecap="round"/>
+  `);
 }
 
 export function sprout() {

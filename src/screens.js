@@ -1,5 +1,6 @@
-import { comparisonArt, daisy, flowers, icon, progressRing, sprout } from './art.js';
+import { comparisonArt, daisy, flowers, icon, photoReminderArt, progressRing, sprout } from './art.js';
 import { backupReminderDue } from './backup.js';
+import { bumpReminderDue } from './bump.js';
 import { CHECKLISTS } from './checklist-data.js';
 import { checklistView } from './checklists.js';
 import { comparisonText, sizeComparison } from './compare.js';
@@ -10,7 +11,7 @@ import { todayMedicines } from './medicine-screen.js';
 import { statusLine } from './track-ui.js';
 import { button, dateInput, element, feedback, input, labelField, runAction, submitButton } from './ui.js';
 
-export const APP_VERSION = '0.5.1';
+export const APP_VERSION = '0.6.0';
 
 function title(text) {
   const heading = element('h1', '', text);
@@ -155,10 +156,27 @@ function nextAppointment(record, edit) {
   return section;
 }
 
+function bumpReminder(week, actions) {
+  const card = element('section', 'card bump-reminder');
+  const copy = element('div', 'bump-reminder-copy');
+  copy.append(element('h2', '', "Add this week's bump photo"), element('p', '', `Week ${week} · it takes a few seconds`));
+  const controls = element('div', 'bump-reminder-actions');
+  const error = feedback();
+  controls.append(button('Add photo', 'primary', () => actions.open(undefined, week)),
+    button('Skip this week', 'quiet-action bump-text-button', () => runAction(card, error,
+      () => actions.skip(week), 'Bloom couldn’t save this setting. Please try again.')));
+  card.append(photoReminderArt(), copy, controls, error);
+  return card;
+}
+
 export function today(state, now, upcoming, actions) {
   const content = element('div', 'today-stack');
-  if (!state.settings.quietHome) content.append(sizeHero(state.settings, state.records, localDate(now), actions.sprout));
-  const [medicines, lastDays] = todayMedicines(state.records, localDate(now), actions.track);
+  const date = localDate(now);
+  if (!state.settings.quietHome) content.append(sizeHero(state.settings, state.records, date, actions.sprout));
+  if (bumpReminderDue(state.records, state.settings, date)) {
+    content.append(bumpReminder(Math.floor(gestationalDays(state.settings.dueDate, date) / 7), actions.bump));
+  }
+  const [medicines, lastDays] = todayMedicines(state.records, date, actions.track);
   if (medicines) content.append(medicines);
   content.append(nextAppointment(upcoming[0], actions.appointment));
   if (lastDays) content.append(lastDays);

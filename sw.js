@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bloom-0.5.1';
+const CACHE_NAME = 'bloom-0.6.0';
 const PRECACHE = [
   './index.html',
   './styles.css',
@@ -14,6 +14,9 @@ const PRECACHE = [
   './src/art.js',
   './src/backup-dialogs.js',
   './src/backup.js',
+  './src/bump-dialogs.js',
+  './src/bump-screen.js',
+  './src/bump.js',
   './src/charts.js',
   './src/checkins.js',
   './src/checklist-data.js',

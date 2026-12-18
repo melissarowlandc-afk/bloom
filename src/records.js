@@ -1,6 +1,7 @@
+import { BUMP_NOTE_LIMIT } from './bump.js';
 import { DEFAULT_SYMPTOMS, MOODS } from './checkins.js';
 import { CHECKLISTS } from './checklist-data.js';
-import { clockMilliseconds, isCalendarDate, isTimestamp } from './dates.js';
+import { clockMilliseconds, isCalendarDate, isTimestamp, localDate } from './dates.js';
 import { doseSlot, INJECTION_AREA_LIMIT, REACTIONS, ROUTES } from './medicines.js';
 import { typedComparator } from './results.js';
 import { STATUSES } from './status.js';
@@ -115,6 +116,12 @@ function lab(data) {
     && optionalText(data, 'unit', 'referenceRange', 'notes') && optional(data, 'photoId', hasText);
 }
 
+function bump(data, record, today = localDate(new Date())) {
+  return record.status === 'confirmed' && record.date <= today && hasText(data.photoId)
+    && optional(data, 'note', note => hasText(note) && note === note.trim() && note.length <= BUMP_NOTE_LIMIT)
+    && Object.keys(data).every(member('photoId', 'note'));
+}
+
 export function validNote(data) {
   return hasText(data.section) && hasText(data.title) && data.title.length <= NOTE_TITLE_LIMIT
     && string(data.body) && data.body.length <= NOTE_BODY_LIMIT;
@@ -133,17 +140,17 @@ function checklist(data, record) {
     && Object.keys(data).every(member('list', 'title', 'done'));
 }
 
-const validators = { appointment, checkin, symptom, contact, medicine, dose, scan, lab, note: validNote, checklist };
+const validators = { appointment, checkin, symptom, contact, medicine, dose, scan, lab, bump, note: validNote, checklist };
 
 export class EntryValidationError extends Error {}
 
-export function validateRecord(record) {
+export function validateRecord(record, today) {
   if (!(isObject(record) && hasText(record.id) && hasText(record.type) && isCalendarDate(record.date)
     && optional(record, 'time', time) && status(record.status) && optional(record, 'source', source)
     && isObject(record.data) && isTimestamp(record.createdAt) && isTimestamp(record.updatedAt))) {
     throw new EntryValidationError('An entry is invalid.');
   }
-  if (Object.hasOwn(validators, record.type) && !validators[record.type](record.data, record)) {
+  if (Object.hasOwn(validators, record.type) && !validators[record.type](record.data, record, today)) {
     throw new EntryValidationError(`The ${record.type === 'checkin' ? 'check-in' : record.type} details are invalid.`);
   }
 }
@@ -172,7 +179,7 @@ export function recordPhotoIds({ data }) {
 
 export function entryPhotoIds({ type, data }) {
   if (type === 'scan') return data.photoIds ?? [];
-  const id = type === 'lab' ? data.photoId : type === 'dose' ? data.injection?.photoId : undefined;
+  const id = type === 'lab' || type === 'bump' ? data.photoId : type === 'dose' ? data.injection?.photoId : undefined;
   return id ? [id] : [];
 }
 
