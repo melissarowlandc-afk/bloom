@@ -1,5 +1,6 @@
 import { daysBetween, isCalendarDate, isTimestamp, localDate } from './dates.js';
-import { hasText, isKickInProgress, isObject, recordKey, validateRecord, validateRecordPhotos, validSymptomPreferences } from './records.js';
+import { hasText, isContractionInProgress, isKickInProgress, isObject, recordKey, validateRecord, validateRecordPhotos,
+  validContractionRule, validSymptomPreferences } from './records.js';
 
 const FORMAT_VERSION = 1;
 const MIME = /^(?:[a-z0-9!#$%&'*+.^_`|~-]+\/[a-z0-9!#$%&'*+.^_`|~-]+(?:;[ -~]+)?)?$/i;
@@ -12,8 +13,9 @@ function validateIds(items, name) {
   requireValid(ids.size === items.length, `This backup contains duplicate ${name} IDs.`);
 }
 
-function validateKickCounts(records) {
+function validateActiveSessions(records) {
   requireValid(records.filter(isKickInProgress).length <= 1, 'There can only be one kick count in progress.');
+  requireValid(records.filter(isContractionInProgress).length <= 1, 'There can only be one contraction session in progress.');
 }
 
 function validateEntries(settings, records, files, today) {
@@ -26,9 +28,11 @@ function validateEntries(settings, records, files, today) {
     'The bump photo reminder setting in this backup is invalid.');
   requireValid(!Object.hasOwn(settings, 'symptoms') || validSymptomPreferences(settings.symptoms),
     'The symptom list in this backup is invalid.');
+  requireValid(!Object.hasOwn(settings, 'contractionRule') || validContractionRule(settings.contractionRule),
+    'The contraction rule in this backup is invalid.');
   records.forEach(record => validateRecord(record, today));
   validateIds(records, 'entry');
-  validateKickCounts(records);
+  validateActiveSessions(records);
   const keys = records.map(recordKey).filter(Boolean);
   requireValid(new Set(keys).size === keys.length, 'This backup contains duplicate check-ins, scheduled doses or checklist items.');
   const byId = new Map(files.map(file => [file.id, file]));
@@ -123,7 +127,7 @@ export function mergeRecords(current, incoming) {
     byId.set(record.id, record);
     if (key) keyed.set(key, record);
   }
-  validateKickCounts([...byId.values()]);
+  validateActiveSessions([...byId.values()]);
   return byId;
 }
 

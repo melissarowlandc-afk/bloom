@@ -172,6 +172,8 @@ button, input:not([type="checkbox"]), textarea, select { min-block-size: 44px; }
 .kick-card-art { display: block; inline-size: 52px; block-size: 52px; }
 .kick-card-header .kick-caption { margin-block-start: .125rem; }
 .kick-caption { color: var(--muted); font-size: .875rem; }
+.contraction-entry-card .kick-card-header { grid-template-columns: 44px minmax(0, 1fr); }
+.contraction-entry-card .kick-card-art { inline-size: 44px; block-size: 44px; }
 
 .next-card { padding: .85rem; background: var(--wash); }
 .next-card h2 { margin-block-end: .45rem; }
@@ -215,8 +217,8 @@ button, input:not([type="checkbox"]), textarea, select { min-block-size: 44px; }
 }
 .scene-title { min-inline-size: 0; }
 .header-art { flex: 0 1 8.25rem; min-inline-size: 0; max-inline-size: 36%; height: auto; }
-.screen[data-screen="kicks"] { display: flex; flex-direction: column; }
-.screen[data-screen="kicks"] .scene-head { flex: none; }
+.screen:is([data-screen="kicks"], [data-screen="contractions"]) { display: flex; flex-direction: column; }
+.screen:is([data-screen="kicks"], [data-screen="contractions"]) .scene-head { flex: none; }
 .kick-stack { display: flex; flex: 1 0 auto; flex-direction: column; gap: .65rem; padding-block-start: .65rem; }
 .kick-stack .quiet-action { min-inline-size: 44px; }
 .kick-count-card, .kick-result-card {
@@ -279,6 +281,61 @@ button, input:not([type="checkbox"]), textarea, select { min-block-size: 44px; }
 .kick-details { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem .75rem; margin: 0; }
 .kick-details dt { font-weight: 650; }
 .kick-details dd { margin: 0; text-align: end; }
+.contraction-count-card {
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+  padding: .8rem;
+  text-align: center;
+}
+.contraction-button {
+  display: grid;
+  inline-size: min(200px, 100%);
+  aspect-ratio: 1;
+  align-content: center;
+  gap: .25rem;
+  padding: .6rem;
+  border: 2px solid var(--plum);
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--plum);
+  box-shadow: 0 3px 0 #6f408122;
+  touch-action: manipulation;
+}
+.contraction-button.is-running {
+  background: var(--plum);
+  color: #fff9fa;
+  box-shadow: inset 0 0 0 5px var(--plum), inset 0 0 0 6px #b493c5, 0 3px 0 #6f408122;
+}
+.contraction-button[aria-disabled="true"] { opacity: .68; cursor: default; }
+.contraction-button strong { font: 2.625rem/1.05 var(--heading); }
+.contraction-button span { font-weight: 650; }
+.contraction-summary-card { padding: .65rem .8rem; }
+.contraction-summary-card > p, .contraction-summary-card > .secondary { margin-block-start: .35rem; }
+.contraction-rule-copy { text-wrap: balance; }
+.contraction-rule-status { color: var(--muted); }
+.contraction-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .35rem;
+  margin-block: .45rem .3rem;
+  text-align: center;
+}
+.contraction-stats li {
+  display: grid;
+  align-content: start;
+  gap: .15rem;
+  padding: .4rem .15rem;
+  border: 1px solid var(--border);
+  border-radius: .8rem;
+  background: #f2e7f7;
+}
+.contraction-stats strong { color: var(--plum); font-size: clamp(.95rem, 4.6cqw, 1.125rem); font-variant-numeric: tabular-nums; }
+.contraction-stats span { color: var(--muted); font-size: .8125rem; }
+.contraction-recent li { padding-block: .38rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.contraction-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; margin-block-start: .45rem; }
+.contraction-actions .quiet-action { padding-inline: .25rem; }
+.screen[data-screen="contractions"] .kick-safety strong { display: inline-block; }
 .section-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem; }
 .appointment-group { display: grid; gap: .4rem; }
 .appointment-group h3 { padding-inline: .15rem; }
@@ -795,6 +852,20 @@ dialog::backdrop { background: #39234882; }
 .field input[type="file"] { padding: .25rem; }
 input::file-selector-button { min-height: 44px; padding: .35rem .55rem; border: 0; border-radius: .45rem; background: #eeddf5; color: var(--plum); font: inherit; cursor: pointer; }
 .field textarea { resize: vertical; }
+dialog:has(.contraction-rule-form, .contraction-end-dialog) { inline-size: min(22rem, calc(100% - 1.5rem)); }
+.contraction-rule-field .field { grid-template-columns: minmax(0, 1fr) 3.875rem; align-items: center; gap: .6rem; }
+.contraction-rule-field .field input {
+  appearance: textfield;
+  padding: .35rem .2rem;
+  background: #f8eefb;
+  color: var(--plum);
+  font-weight: 680;
+  text-align: center;
+}
+.contraction-rule-field input::-webkit-inner-spin-button { appearance: none; }
+.contraction-rule-field .feedback { margin-block-start: .25rem; font-size: .875rem; }
+.contraction-rule-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.contraction-rule-actions .contraction-remove-rule { grid-column: 1 / -1; justify-self: center; }
 input[type="checkbox"] { width: 1.22rem; height: 1.22rem; margin: 0; flex: none; accent-color: var(--plum); }
 .appointment-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .65rem; }
 .questions { min-inline-size: 0; margin: 0; padding: .35rem .65rem .65rem; border: 1px solid var(--border); border-radius: .84rem; }
@@ -1139,6 +1210,13 @@ input[type="checkbox"] { width: 1.22rem; height: 1.22rem; margin: 0; flex: none;
 .chart-readings { display: grid; gap: .22rem; }
 
 @container (max-width: 22rem) {
+  .screen[data-screen="contractions"] .scene-head { position: relative; }
+  .screen[data-screen="contractions"] .header-art {
+    position: absolute;
+    inset-block-start: calc(.75rem + env(safe-area-inset-top));
+    inset-inline-end: var(--gutter);
+    inline-size: 4.25rem;
+  }
   .track-segments .segment { padding-inline: .125rem; }
   .bump-reminder { column-gap: .3rem; }
   .bump-reminder-actions .primary { padding-inline: .5rem; }

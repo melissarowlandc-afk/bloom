@@ -3,8 +3,8 @@ import { mergeAdditions, mergeRecords, mergeSettings } from './backup.js';
 import { bumpReminderDue } from './bump.js';
 import { clockMilliseconds, gestationalDays, localDate } from './dates.js';
 import { medicineHistory, planOn, scheduledTimes } from './medicines.js';
-import { entryPhotoIds, EntryValidationError, isKickInProgress, recordKey, recordPhotoIds, updateRecord,
-  validateRecord, validateRecordPhotos } from './records.js';
+import { entryPhotoIds, EntryValidationError, isContractionInProgress, isKickInProgress, recordKey, recordPhotoIds,
+  updateRecord, validateRecord, validateRecordPhotos, validContractionRule } from './records.js';
 
 const DATABASE = 'bloom';
 const STORES = ['settings', 'records', 'files'];
@@ -103,6 +103,9 @@ export function requireVacantSlot(existing, record) {
   if (isKickInProgress(record) && existing.some(entry => entry.id !== record.id && isKickInProgress(entry))) {
     throw new EntryChangedError('A kick count is already in progress.');
   }
+  if (isContractionInProgress(record) && existing.some(entry => entry.id !== record.id && isContractionInProgress(entry))) {
+    throw new EntryChangedError('A contraction session is already in progress.');
+  }
   const key = recordKey(record);
   if (key && existing.some(entry => entry.id !== record.id && recordKey(entry) === key)) {
     const label = record.type === 'dose' ? 'dose' : 'check-in';
@@ -136,6 +139,9 @@ export async function openBloomStore() {
 
     saveSettings(changes, now) {
       return transaction(['settings'], 'readwrite', (tx, read) => {
+        if (Object.hasOwn(changes, 'contractionRule') && !validContractionRule(changes.contractionRule)) {
+          throw new EntryValidationError('The contraction rule is invalid.');
+        }
         const settings = tx.objectStore('settings');
         read(settings.get(VALUES), values => {
           if (Object.entries(changes).every(([key, value]) => values?.[key] === value)) return;

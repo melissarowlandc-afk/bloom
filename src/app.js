@@ -5,6 +5,9 @@ import { bumpDialog } from './bump-dialogs.js';
 import { checklistDetailsDialog, ownItemDialog } from './checklist-dialogs.js';
 import { checklistScreen } from './checklist-screen.js';
 import { checklistView, hideRecord, ownItemRecord, showRecord, toggleRecord } from './checklists.js';
+import { contractionDetailsDialog, contractionRuleDialog, endContractionSessionDialog } from './contraction-dialogs.js';
+import { contractionScreen } from './contraction-screen.js';
+import { endSession } from './contractions.js';
 import { clockMilliseconds, gestationalDays, greeting, localClockMilliseconds, localDate } from './dates.js';
 import { appointmentDialog, dueDateDialog, eraseDialog } from './entry-dialogs.js';
 import { historyScreen, noteDialog } from './history-screen.js';
@@ -14,7 +17,7 @@ import { kickScreen } from './kick-screen.js';
 import { startCount } from './kicks.js';
 import { doseSlot } from './medicines.js';
 import { enableOffline } from './offline.js';
-import { isKickInProgress } from './records.js';
+import { isContractionInProgress, isKickInProgress } from './records.js';
 import { safeScreen } from './safe-screen.js';
 import { plan, settings, storageProblem, today, welcome } from './screens.js';
 import { sproutScreen } from './sprout-screen.js';
@@ -43,12 +46,14 @@ let historyQuery = '';
 const checklistSelection = { list: 'safe', hiddenOpen: false };
 const safeFilters = { query: '', category: 'All' };
 const kickSelection = { resultId: null, showAll: false, sourcesOpen: false };
+const contractionSelection = { recentAll: false, pastAll: false, sourcesOpen: false };
 let lastClock;
 let nextTime = Infinity;
 let noticeTimer;
 let syncRevision = 0;
 let bumpController;
 let kickController;
+let contractionController;
 
 function notify(message) {
   clearTimeout(noticeTimer);
@@ -63,6 +68,7 @@ function focusHeading() {
 async function navigate(destination) {
   await actions.track.waitForCheckin();
   await kickController?.waitForSave?.();
+  await contractionController?.waitForSave();
   if (await sync(destination, { resetScroll: true })) focusHeading();
 }
 
@@ -78,9 +84,11 @@ async function sync(preferred = screen, { resetScroll = false, preserveScroll = 
     if (revision !== syncRevision) return false;
     state = latest;
     const ready = !['loading', 'welcome', 'error'].includes(preferred);
-    const kickToday = preferred === 'today' && (['today', 'kicks'].includes(screen) || state.records.some(isKickInProgress));
+    const timerToday = preferred === 'today' && (['today', 'kicks', 'contractions'].includes(screen)
+      || state.records.some(record => isKickInProgress(record) || isContractionInProgress(record)));
     if (preferred === 'kicks') screen = displayedKick(state.records) ? 'kicks' : 'today';
-    else screen = state.settings.dueDate || kickToday ? (ready ? preferred : 'today') : 'welcome';
+    else if (preferred === 'contractions') screen = 'contractions';
+    else screen = state.settings.dueDate || timerToday ? (ready ? preferred : 'today') : 'welcome';
   } catch {
     if (revision !== syncRevision) return false;
     screen = 'error';
@@ -286,9 +294,82 @@ const kickActions = {
   },
 };
 
+async function openContractionDialog(control, show) {
+  await contractionController?.waitForSave();
+  if (!control.isConnected || control.disabled || dialog.open) return;
+  control.focus({ preventScroll: true });
+  show();
+}
+
+const contractionActions = {
+  now,
+  back: () => navigate('today'),
+  open() {
+    Object.assign(contractionSelection, { recentAll: false, pastAll: false, sourcesOpen: false });
+    return navigate('contractions');
+  },
+  async save(previous, next, time) {
+    let saved = null;
+    try {
+      if (next) saved = await store.saveRecord(previous, next, time);
+      else await store.deleteRecord(previous, time);
+    } catch (cause) {
+      if (!(cause instanceof EntryChangedError)) throw cause;
+      if (screen === 'contractions' && await sync('contractions', { preserveScroll: true })) {
+        const control = main.querySelector('.contraction-button');
+        if (dialog.open) modal.close({ returnFocus: control });
+        else if (control) control.focus({ preventScroll: true });
+        else focusHeading();
+        notify(cause.message);
+      }
+      return;
+    }
+    state.records = state.records.filter(record => record.id !== previous?.id);
+    if (saved) state.records.push(saved);
+    return saved;
+  },
+  announce: kickActions.announce,
+  canAnnounce: () => !dialog.open,
+  editRule(control) {
+    return openContractionDialog(control, () => {
+      contractionRuleDialog(modal, state.settings.contractionRule, async rule => {
+        await store.saveSettings({ contractionRule: rule }, now());
+        state.settings.contractionRule = rule;
+        modal.close({ returnFocus: contractionController.setRule(rule) });
+        contractionController.updateTimer(now());
+      });
+    });
+  },
+  end(control) {
+    return openContractionDialog(control, () => {
+      const record = state.records.find(isContractionInProgress);
+      if (!record) return;
+      endContractionSessionDialog(modal, async () => {
+        const time = now();
+        const saved = await contractionActions.save(record, endSession(record, time), time);
+        if (!saved) return;
+        const returnFocus = contractionController.setSession(null, now());
+        contractionController.updateHistory(state.records);
+        modal.close({ returnFocus });
+        contractionController.updateTimer(now());
+      });
+    });
+  },
+  details(record, control) {
+    return openContractionDialog(control, () => {
+      contractionDetailsDialog(modal, record, async () => {
+        const saved = await contractionActions.save(record, null, now());
+        if (saved !== null) return;
+        modal.close({ returnFocus: contractionController.updateHistory(state.records) });
+      });
+    });
+  },
+};
+
 const actions = {
   bump: bumpActions,
   checklists: checklistActions,
+  contractions: contractionActions,
   kicks: kickActions,
   track: trackActions({ modal, now, state: () => state, store: () => store, finish, finishQuickDose, notify,
     async refresh(selector, focus = true) {
@@ -405,6 +486,7 @@ function render(resetScroll = false) {
   bumpController?.abort();
   bumpController = undefined;
   kickController = undefined;
+  contractionController = undefined;
   const time = now();
   const date = localDate(time);
   lastClock = clockKey(time);
@@ -427,6 +509,10 @@ function render(resetScroll = false) {
   } else if (screen === 'kicks') {
     kickController = kickScreen(displayedKick(state.records), state.records, time, kickSelection, actions.kicks);
     content = kickController.content;
+  } else if (screen === 'contractions') {
+    contractionController = contractionScreen(state.records.find(isContractionInProgress), state.records,
+      state.settings.contractionRule, time, contractionSelection, actions.contractions);
+    content = contractionController.content;
   } else if (screen === 'settings') {
     content = settings(state, time, actions);
   } else if (screen === 'track') {
@@ -444,7 +530,7 @@ function render(resetScroll = false) {
   main.replaceChildren(...content);
   if (resetScroll) main.scrollTop = 0;
   tabs.hidden = ['welcome', 'error'].includes(screen);
-  const activeTab = screen === 'kicks' ? 'today' : ['history', 'checklists'].includes(screen) ? 'plan' : screen;
+  const activeTab = ['kicks', 'contractions'].includes(screen) ? 'today' : ['history', 'checklists'].includes(screen) ? 'plan' : screen;
   for (const tab of tabs.querySelectorAll('button')) {
     if (tab.dataset.screen === activeTab) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
@@ -455,6 +541,10 @@ function checkClock() {
   if (document.hidden) return;
   if (screen === 'kicks') {
     kickController?.updateTimer?.(now());
+    return;
+  }
+  if (screen === 'contractions') {
+    contractionController?.updateTimer(now());
     return;
   }
   if (dialog.open || !['today', 'plan', 'checklists', 'settings', 'track', 'sprout'].includes(screen)

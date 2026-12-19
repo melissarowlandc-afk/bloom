@@ -63,6 +63,19 @@ export function kickCardArt() {
   `);
 }
 
+export function contractionCardArt() {
+  return svg('0 0 52 52', 'kick-card-art', `
+    <circle cx="26" cy="26" r="25" fill="#eee0f4"/>
+    <path d="M23 14v-4m11 8 3-3" fill="none" stroke="#79548d" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="18.5" y="6.5" width="9" height="4.5" rx="1.6" fill="#c8acda" stroke="#79548d" stroke-width="1.5"/>
+    <circle cx="23" cy="28" r="14" fill="#d8c0e5" stroke="#79548d" stroke-width="1.6"/>
+    <circle cx="23" cy="28" r="10.5" fill="#fff3db" stroke="#a583b2" stroke-width="1.2"/>
+    <path d="M23 21v7l4 3m-4 4v1m-7-8h-1m16 0h-1" fill="none" stroke="#79548d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M30 46c6-3 11-10 13-19" fill="none" stroke="#718056" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M36 41c-4-1-5-5-4-8 4 1 6 4 4 8Zm3-3c2-4 5-5 9-4-2 4-5 6-9 4Zm3-9c-2-3-1-6 2-8 2 4 1 7-2 8Z" fill="#b4bf92" stroke="#718056" stroke-width="1.1" stroke-linejoin="round"/>
+  `);
+}
+
 export function kickFlower(count, finished = false) {
   const petals = Array.from({ length: 10 }, (_, index) => {
     const filled = index < count;

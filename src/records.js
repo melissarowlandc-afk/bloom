@@ -12,6 +12,8 @@ export const NOTE_TITLE_LIMIT = 120;
 export const NOTE_BODY_LIMIT = 10_000;
 export const CHECKLIST_TITLE_LIMIT = 80;
 export const KICK_TARGET = 10;
+export const MAX_CONTRACTIONS = 300;
+export const CONTRACTION_RULE_RANGES = { apartMin: [1, 30], lengthSec: [10, 300], forMin: [10, 240] };
 const string = value => typeof value === 'string';
 const boolean = value => typeof value === 'boolean';
 const time = value => Number.isFinite(clockMilliseconds(value));
@@ -160,7 +162,37 @@ function kicks(data, record) {
   return isTimestamp(endedAt) && Date.parse(endedAt) >= previous;
 }
 
-const validators = { appointment, checkin, symptom, contact, medicine, dose, scan, lab, bump, note: validNote, checklist, kicks };
+export function isContractionInProgress(record) {
+  return record.type === 'contractions' && !Object.hasOwn(record.data, 'endedAt');
+}
+
+function contractions(data, record) {
+  const { startedAt, items, endedAt } = data;
+  if (record.status !== 'confirmed' || !time(record.time) || !isTimestamp(startedAt)
+    || !Array.isArray(items) || items.length === 0 || items.length > MAX_CONTRACTIONS
+    || !Object.keys(data).every(member('startedAt', 'items', 'endedAt'))) return false;
+
+  const inProgress = isContractionInProgress(record);
+  let previous = Date.parse(startedAt);
+  for (const [index, item] of items.entries()) {
+    if (!isObject(item) || !Object.keys(item).every(member('start', 'end'))
+      || !isTimestamp(item.start) || Date.parse(item.start) < previous) return false;
+    if (!Object.hasOwn(item, 'end')) return inProgress && index === items.length - 1;
+    if (!isTimestamp(item.end) || Date.parse(item.end) < Date.parse(item.start)) return false;
+    previous = Date.parse(item.end);
+  }
+  return inProgress || isTimestamp(endedAt) && Date.parse(endedAt) >= previous;
+}
+
+export function validContractionRule(rule) {
+  return rule === null || isObject(rule) && Object.keys(rule).length === 3
+    && Object.entries(CONTRACTION_RULE_RANGES).every(([key, [min, max]]) =>
+      Object.hasOwn(rule, key) && integer(min, max)(rule[key]));
+}
+
+const validators = {
+  appointment, checkin, symptom, contact, medicine, dose, scan, lab, bump, note: validNote, checklist, kicks, contractions,
+};
 
 export class EntryValidationError extends Error {}
 
